@@ -108,7 +108,7 @@ for(const c of t.cats){const p=+S.plan[c]||0,a=act[c]||0;P+=p;A+=a;h+=`<tr><td>$
 if(act['']){A+=act[''];h+=`<tr><td><i>${t.nocat}</i></td><td></td><td>${fmt(act[''])}</td><td class="neg">${fmt(-act[''])}</td></tr>`}
 return h+`<tr><td><b>${t.tot}</b></td><td><b>${fmt(P)}</b></td><td><b>${fmt(A)}</b></td><td class="${P-A<0?'neg':''}"><b>${fmt(P-A)}</b></td></tr></table></div>`}
 function V_meals(){const t=T();const ws=nav.p||iso(wkStart(today)),a=par(ws);let h=wNav(ws,'meals')+'<div class="card" style="overflow-x:auto"><table><tr><th></th>'+Array.from({length:7},(_,k)=>`<th>${t.DIA[(add(a,k).getDay()+6)%7].slice(0,3)} ${add(a,k).getDate()}</th>`).join('')+'</tr>';
-[t.bf,t.lu,t.di,t.sn].forEach((l,r)=>{h+=`<tr><td><b>${l}</b></td>`+Array.from({length:7},(_,k)=>`<td><input style="width:96px" data-p="meals|${ws}|${r}|${k}" value="${esc(getP('meals|'+ws+'|'+r+'|'+k))}"></td>`).join('')+'</tr>'});
+[t.bf,t.lu,t.di,t.sn].forEach((l,r)=>{h+=`<tr><td><b>${l}</b></td>`+Array.from({length:7},(_,k)=>`<td><input style="width:96px" data-p="days|${iso(add(a,k))}|meal|${r}" value="${esc(getP('days|'+iso(add(a,k))+'|meal|'+r))}"></td>`).join('')+'</tr>'});
 return h+`</table></div><h2>${t.shop}</h2>${area('shop|'+ws)}`}
 function V_notes(){const t=T();return `<h1>${t.notes}</h1>`+S.notes.map((_,i)=>`<div class="card">${area('notes|'+i,t.noteT+' '+(i+1))}</div>`).join('')}
 function V_set(){const t=T();return `<h1>⚙</h1><div class="card"><div class="row"><label>Language <select data-set="lang"><option value="it">Italiano</option><option value="en">English</option><option value="es">Español</option><option value="fr">Français</option><option value="de">Deutsch</option><option value="pt">Português</option></select></label><label>Color <select data-set="color">${Object.keys(THEMES).map(c=>`<option>${c}</option>`).join('')}</select></label><label>${t.week} <select data-set="ws"><option value="1">${t.DIA[0]}</option><option value="0">${t.DIA[6]}</option></select></label></div></div>
@@ -138,6 +138,7 @@ else if(x=q('[data-go]')){}
 document.addEventListener('input',e=>{const el=e.target;if(el.id==='qamt'){qa.amt=el.value;return}if(el.id==='qdesc'){qa.desc=el.value;return}if(el.id==='qcat'){qa.cat=el.value;return}if(el.dataset.set){S[el.dataset.set]=el.dataset.set==='ws'?+el.value:el.value;save();render();return}
 if(!el.dataset.p)return;let v=el.dataset.c?el.checked:el.dataset.n?(el.value===''?'':+el.value):el.value;setP(el.dataset.p,v)});
 document.addEventListener('change',e=>{const el=e.target;if(el.id==='rsf'){const f=el.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{S=Object.assign(S,JSON.parse(r.result));save();render();alert(T().bkok)}catch(x){alert('JSON?')}};r.readAsText(f);return}if(el.id==='qcat'){qa.cat=el.value;return}if(el.dataset.r&&el.dataset.p){const ph=document.activeElement;render()}});
+try{if(S.meals&&!S.mig1){for(const w in S.meals){const a=par(w);if(isNaN(a))continue;(S.meals[w]||[]).forEach((row,r)=>(row||[]).forEach((v,k)=>{if(!v)return;const key=iso(add(a,k)),d=S.days[key]=S.days[key]||{},m=d.meal=d.meal||[];if(!m[r])m[r]=v}))}S.mig1=1;save()}}catch(e){}
 render();
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script></body></html>
