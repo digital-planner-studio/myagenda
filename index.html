@@ -223,7 +223,7 @@ function V_day(){const t=T();const key=nav.p||iso(today),d=par(key),x=dayN(key);
 h+=occCard(key);h+=moneyCard(key);
 const tasks=x.tasks||[];h+=`<div class="card"><h2>${t.tasks}</h2>${tasks.map((k,i)=>`<div class="row">${chk('days|'+key+'|tasks|'+i+'|d')}<input class="w" style="flex:1" data-p="days|${key}|tasks|${i}|t" value="${esc(k.t)}"><button class="b" data-deltask="${key}|${i}">×</button></div>`).join('')}<button class="b" data-addtask="${key}">+ ${t.tasks}</button></div>`;
 
-h+=`<div class="card"><h2>${t.sched}</h2>${Array.from({length:17},(_,i)=>`<div class="row"><b style="width:46px">${pad(i+6)}:00</b>${aptAt(key,i+6)}${inp('days|'+key+'|sch|'+(i+6),'','w')}</div>`).join('')}</div>`;
+
 const wt=x.water|0,md=x.mood|0;if(!isHid('habits'))h+=`<div class="card"><h2>${t.water}</h2>${Array.from({length:8},(_,i)=>`<span class="dot ${i<wt?'f':''}" data-water="${key}|${i+1}"></span>`).join('')}<h2>${t.mood}</h2>${['😞','😐','🙂','😄','🤩'].map((e,i)=>`<span class="mood ${i+1===md?'f':''}" data-mood="${key}|${i+1}">${e}</span>`).join('')}</div>`;
 if(!isHid('notes'))h+=`<div class="card"><h2>${t.nts}</h2>${area('days|'+key+'|notes')}</div>`;
 if(!isHid('meals'))h+=`<div class="card"><h2>${t.mealt}</h2>${[t.bf,t.lu,t.di,t.sn].map((l,i)=>`<div class="row"><b style="width:90px">${l}</b>${inp('days|'+key+'|meal|'+i,'','w')}</div>`).join('')}</div>`;return h}
