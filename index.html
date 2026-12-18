@@ -210,9 +210,7 @@ function V_week(){const t=T();const ws=nav.p||iso(wkStart(today));const a=par(ws
 const _T0=h.length;h+=`<table style="margin-top:8px"><tr><th>${t.dayc}</th><th>${t.inc}</th><th>${t.exp}</th><th>${t.balance}</th><th>${t.sav}</th></tr>`;
 for(let k=0;k<7;k++){const d=add(a,k),key=iso(d),x=tot(key);h+=`<tr style="cursor:pointer" data-day="${key}"><td><b>${t.DIA[(d.getDay()+6)%7]} ${d.getDate()}</b></td><td>${fmt(x.inc)}</td><td>${fmt(x.exp)}</td><td class="${x.inc-x.exp<0?'neg':''}">${fmt(x.inc-x.exp)}</td><td>${fmt(x.sav)}</td></tr>`}
 const r=range(a,add(a,6));h+=`<tr><td><b>${t.totw}</b></td><td><b>${fmt(r.inc)}</b></td><td><b>${fmt(r.exp)}</b></td><td><b>${fmt(r.inc-r.exp)}</b></td><td><b>${fmt(r.sav)}</b></td></tr></table>`;if(isHid('fin'))h=h.slice(0,_T0);
-h+=`<h2>${t.prio}</h2><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr))">`;
-for(let k=0;k<7;k++){const d=add(a,k),key=iso(d);h+=`<div class="card"><b>${t.DIA[(d.getDay()+6)%7]} ${d.getDate()}</b>${[0,1,2].map(i=>inp('days|'+key+'|prio|'+i,'',' w')).join('')}</div>`}
-return h+'</div>'}
+return h}
 function moneyCard(key){if(isHid('fin'))return '';const t=T(),x=dayN(key),tx=x.tx||[];const ty=[['inc',t.inc],['exp',t.exp],['sav',t.sav]];
 const sel=qa.type==='sav'?`<select id="qcat">${[0,1,2,3].map(g=>`<option value="${g}" ${+qa.cat===g?'selected':''}>${esc(gname(g))}</option>`).join('')}</select>`:qa.type==='exp'?`<select id="qcat"><option value="">${t.cat}…</option>${allCats().map(c=>`<option ${qa.cat===c?'selected':''}>${esc(c)}</option>`).join('')}</select>`:'';
 let h=`<div class="card"><h2>${t.moneyt}</h2><div class="small">${t.hmoney}</div><div class="row" style="margin:8px 0">${ty.map(([k,l])=>`<button class="b ${qa.type===k?'on':''}" style="flex:1;padding:12px" data-qt="${k}">${l}</button>`).join('')}</div>
@@ -222,12 +220,12 @@ h+=`<div style="margin-top:10px">${tx.map((r,i)=>`<div class="row" style="border
 return h+`<div style="margin-top:8px">${kpis(tot(key))}</div></div>`}
 function V_day(){const t=T();const key=nav.p||iso(today),d=par(key),x=dayN(key);let h=agHead('day',key);
 {const al=apsAll().filter(a=>a.date===key).sort((a,b)=>(a.time||'').localeCompare(b.time||''));if(!isHid('apt'))h+=`<div class="card"><div class="row"><h2 style="margin:0">${t.apt}</h2><button class="b" data-newap="${key}">+ ${t.aptnew}</button></div>${al.map(a=>`<div class="row" style="margin-top:6px;border-left:5px solid ${acol(a)};padding-left:8px" data-go="${a.shift?'shift':'apt'}"><b style="width:52px">${esc(a.time||'')}</b><span>${esc(a.t)||'—'}${a.place?' · '+esc(a.place):''}</span></div>`).join('')}</div>`}
-h+=occCard(key);h+=moneyCard(key);h+=`<div class="card"><h2>${t.prio}</h2>${[0,1,2].map(i=>`<div class="row">${chk('days|'+key+'|pd|'+i)}${inp('days|'+key+'|prio|'+i,'','w')}</div>`).join('')}</div>`;
+h+=occCard(key);h+=moneyCard(key);
 const tasks=x.tasks||[];h+=`<div class="card"><h2>${t.tasks}</h2>${tasks.map((k,i)=>`<div class="row">${chk('days|'+key+'|tasks|'+i+'|d')}<input class="w" style="flex:1" data-p="days|${key}|tasks|${i}|t" value="${esc(k.t)}"><button class="b" data-deltask="${key}|${i}">×</button></div>`).join('')}<button class="b" data-addtask="${key}">+ ${t.tasks}</button></div>`;
 
 h+=`<div class="card"><h2>${t.sched}</h2>${Array.from({length:17},(_,i)=>`<div class="row"><b style="width:46px">${pad(i+6)}:00</b>${aptAt(key,i+6)}${inp('days|'+key+'|sch|'+(i+6),'','w')}</div>`).join('')}</div>`;
 const wt=x.water|0,md=x.mood|0;if(!isHid('habits'))h+=`<div class="card"><h2>${t.water}</h2>${Array.from({length:8},(_,i)=>`<span class="dot ${i<wt?'f':''}" data-water="${key}|${i+1}"></span>`).join('')}<h2>${t.mood}</h2>${['😞','😐','🙂','😄','🤩'].map((e,i)=>`<span class="mood ${i+1===md?'f':''}" data-mood="${key}|${i+1}">${e}</span>`).join('')}</div>`;
-if(!isHid('notes'))h+=`<div class="card"><h2>${t.grat}</h2>${area('days|'+key+'|grat')}<h2>${t.nts}</h2>${area('days|'+key+'|notes')}</div>`;
+if(!isHid('notes'))h+=`<div class="card"><h2>${t.nts}</h2>${area('days|'+key+'|notes')}</div>`;
 if(!isHid('meals'))h+=`<div class="card"><h2>${t.mealt}</h2>${[t.bf,t.lu,t.di,t.sn].map((l,i)=>`<div class="row"><b style="width:90px">${l}</b>${inp('days|'+key+'|meal|'+i,'','w')}</div>`).join('')}</div>`;return h}
 function V_fin(){const t=T();const ym=nav.p||iso(today).slice(0,7),[y,m]=ym.split('-').map(Number),first=new Date(y,m-1,1),last=new Date(y,m,0);
 let h=mNav(ym,'fin')+kpis(range(first,last))+`<h2>${t.weekr}</h2><table><tr><th>${t.weekr}</th><th>${t.inc}</th><th>${t.exp}</th><th>${t.balance}</th><th>${t.sav}</th></tr>`;
