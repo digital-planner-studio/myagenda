@@ -188,7 +188,7 @@ const sd=k=>(SDL[S.lang]||SDL.en)[k]||SDL.en[k]||k;
 const SCUR={EUR:'€',USD:'$',GBP:'£',CHF:'CHF',BRL:'R$',PLN:'zł'};
 const curCode=()=>S.cu||({en:'USD',br:'BRL',pl:'PLN'})[S.lang]||'EUR';
 const mf=n=>fmt(n)+' '+SCUR[curCode()];
-(function(){if(!S.sd){S.sd=1;S.hide=S.hide||{};['apt','shift','habits','meals','house','bday','notes'].forEach(k=>{S.hide[k]=1});if(!S.ttl)S.ttl={"it": "Il mio budget", "en": "My budget", "es": "Mi presupuesto", "fr": "Mon budget", "de": "Mein Budget", "pt": "O meu orçamento", "br": "Meu orçamento", "nl": "Mijn budget", "pl": "Mój budżet"}[S.lang]||'Budget';S.ac=S.ac||[];S.bl=S.bl||[];S.db=S.db||[];S.dx=S.dx||0;S.ds=S.ds||'aval';S.fi=S.fi||0;S.fs=S.fs||0}})();
+(function(){if(!S.sd){S.sd=1;S.hide=S.hide||{};['shift','habits','meals','house','bday','notes'].forEach(k=>{S.hide[k]=1});if(!S.ttl)S.ttl={"it": "Il mio budget", "en": "My budget", "es": "Mi presupuesto", "fr": "Mon budget", "de": "Mein Budget", "pt": "O meu orçamento", "br": "Meu orçamento", "nl": "Mijn budget", "pl": "Mój budżet"}[S.lang]||'Budget';S.ac=S.ac||[];S.bl=S.bl||[];S.db=S.db||[];S.dx=S.dx||0;S.ds=S.ds||'aval';S.fi=S.fi||0;S.fs=S.fs||0}})();
 S.ac=S.ac||[];S.bl=S.bl||[];S.db=S.db||[];
 const num0=v=>{const x=parseFloat(String(v).replace(',','.'));return isNaN(x)?0:x};
 const addFq=(s,f)=>{const d=par(s);if(f==='W')return iso(add(d,7));const n=f==='M'?1:+f,day=d.getDate();const e=new Date(d.getFullYear(),d.getMonth()+n,1,12);const last=new Date(e.getFullYear(),e.getMonth()+1,0).getDate();e.setDate(Math.min(day,last));return iso(e)};
