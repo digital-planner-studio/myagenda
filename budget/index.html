@@ -48,6 +48,10 @@ const lab=k=>{const [y,m]=k.split('-');return MN[+m-1]+' '+y};
 const now=new Date(),cur=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
 let M=months.includes(cur)?cur:months[0],tab='u',showAll=false,editing=null,adding=null;
 // stato: ov[tipo|indice][mese]=importo o null(eliminata); st[tipo|indice|mese]=1 fatto; extra=voci nuove
+let nt={};try{nt=JSON.parse(localStorage.getItem('fin_nt')||'{}')}catch(e){}
+const svN=()=>{try{localStorage.setItem('fin_nt',JSON.stringify(nt))}catch(e){}};
+const escN=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+let perN=0;
 let ov={},st={},extra=[],dy={},nm={};
 try{const s=JSON.parse(localStorage.getItem('fin_prev')||'{}');ov=s.ov||{};st=s.st||{};extra=s.extra||[];dy=s.dy||{};nm=s.nm||{}}catch(e){}
 if(!Object.keys(st).length&&D.done0){D.done0.e.forEach(i=>st['e'+i+'|'+D.done0.m]=1);D.done0.u.forEach(i=>st['u'+i+'|'+D.done0.m]=1)}
@@ -80,7 +84,7 @@ function drawMonth(){
  const L=items(tab).filter(it=>showAll||amt(it,M)!==0||(ov[it.id]&&M in ov[it.id])).sort((p,q)=>(+dy[p.id]||99)-(+dy[q.id]||99));
  if(!L.length)h+='<div class="sub">Nessuna voce in questo mese.</div>';
  L.forEach(it=>{const a=amt(it,M),ch=ov[it.id]&&M in ov[it.id],k=it.id+'|'+M;
-  h+=`<div class="row"><button class="ck ${st[k]?'on':''}" onclick="tg('${k}')" aria-label="fatto">${st[k]?'✓':''}</button><span class="nm"><b>${it.n}${ch?'<span class="tg">modificata</span>':''}</b><small>${dy[it.id]?'il '+dy[it.id]+' '+MN[+M.slice(5)-1].slice(0,3)+' · ':'senza data · '}${st[k]?(tab==='e'?'Incassata':'Pagata'):(tab==='e'?'Da incassare':'Da pagare')}</small></span><span class="am ${tab==='u'?'neg':'pos'}" onclick="ed('${it.id}')">${eur(a)}</span></div>`;
+  h+=`<div class="row"><button class="ck ${st[k]?'on':''}" onclick="tg('${k}')" aria-label="fatto">${st[k]?'✓':''}</button><span class="nm"><b>${it.n}${ch?'<span class="tg">modificata</span>':''}</b><small>${dy[it.id]?'il '+dy[it.id]+' '+MN[+M.slice(5)-1].slice(0,3)+' · ':'senza data · '}${st[k]?(tab==='e'?'Incassata':'Pagata'):(tab==='e'?'Da incassare':'Da pagare')}</small>${nt[it.id]?'<small style="display:block;white-space:normal">📝 '+escN(nt[it.id])+'</small>':''}</span><span class="am ${tab==='u'?'neg':'pos'}" onclick="ed('${it.id}')">${eur(a)}</span></div>`;
   if(editing===it.id)h+=editForm(it)});
  h+='</div>';
  h+=adding?addForm():`<button class="b ac" style="width:100%;padding:14px" onclick="adding={n:'',a:'',rep:'once',d:(M===cur?iso0():M+'-01')};editing=null;draw()">+ ${tab==='u'?'Nuova uscita':'Nuova entrata'}</button>`;
@@ -88,11 +92,13 @@ function drawMonth(){
 }
 const iso0=()=>{const n=new Date();return n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0')};
 function tg(k){st[k]=st[k]?0:1;sv();draw()}
-function ed(id){editing=editing===id?null:id;adding=null;draw()}
+function ed(id){editing=editing===id?null:id;adding=null;perN=0;draw()}
 function editForm(it){const a=amt(it,M);const mo=()=>months.map(k=>`<option value="${k}" ${k===M?'selected':''}>${lab(k)}</option>`).join('');return `<div class="ed"><b>Modifica voce</b>
 <label>Nome</label><input id="en" value="${it.n.replace(/"/g,'&quot;')}">
 <div class="two"><div><label>Importo</label><input id="ea" type="number" inputmode="decimal" step="0.01" value="${a}"></div><div><label>Giorno del mese</label><input id="edy" type="number" min="1" max="31" inputmode="numeric" value="${dy[it.id]||''}" placeholder="1-31"></div></div>
 <div class="two"><div><label>Da mese</label><select class="f" id="ef">${mo()}</select></div><div><label>A mese</label><select class="f" id="et">${mo()}</select></div></div>
+<div id="pers"></div><button class="b" style="width:100%;margin:6px 0" onclick="addPer()">+ Aggiungi un altro periodo con importo diverso</button>
+<label>Dettagli (facoltativo)</label><textarea id="ent" rows="2" style="width:100%;font:inherit;padding:10px;border:1px solid #c5d1da;border-radius:10px" placeholder="Es. assicurazione, telefono, lavatrice…">${escN(nt[it.id]||'')}</textarea>
 ${it.t==='u'?`<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="edb" style="width:auto" ${isDebt(it)?'checked':''}> È un debito (compare nella sezione Debiti)</label>`:''}<label>Ripeti</label><select class="f" id="er"><option value="1">Ogni mese (da – a)</option><option value="2">Ogni 2 mesi</option><option value="3">Ogni 3 mesi</option><option value="6">Ogni 6 mesi</option><option value="12">Ogni anno</option><option value="0">Solo nel mese «Da»</option></select>
 <div class="btns"><button class="b ac" onclick="okEd('${it.id}')">✓ Conferma</button><button class="b" onclick="editing=null;draw()">Annulla</button></div>
 <div class="btns"><button class="b" style="color:var(--r)" onclick="delEd('${it.id}')">Elimina nel periodo</button><button class="b" style="color:var(--r)" onclick="delAll('${it.id}')">Elimina la voce</button></div>
@@ -100,12 +106,13 @@ ${it.t==='u'?`<label style="display:flex;gap:8px;align-items:center"><input type
 function span(){const f=$('ef').value,t=$('et').value;return months.filter(k=>k>=f&&k<=(t<f?f:t))}
 function okEd(id){const v=parseFloat($('ea').value.replace(',','.'));if(isNaN(v))return;if($('edb')){dflag[id]=$('edb').checked?1:0;svF()}const nn=$('en').value.trim();if(nn){nm[id]=nn;const x=extra.find(e=>e.id===id);if(x)x.n=nn}const dd=parseInt($('edy').value);if(dd>=1&&dd<=31)dy[id]=dd;else delete dy[id];
  ov[id]=ov[id]||{};const stp=+$('er').value,S=span();(stp===0?[S[0]]:S.filter((k,i)=>i%stp===0)).forEach(k=>{ov[id][k]=v});
- const x=extra.find(e=>e.id===id);if(x)(stp===0?[S[0]]:S.filter((k,i)=>i%stp===0)).forEach(k=>{x.m[k]=v});sv();editing=null;draw()}
+ const x=extra.find(e=>e.id===id);if(x)(stp===0?[S[0]]:S.filter((k,i)=>i%stp===0)).forEach(k=>{x.m[k]=v});for(let n=0;n<perN;n++){const f=$('pf'+n),t2=$('pt'+n),a2=$('pa'+n);if(!f||!a2)continue;const v2=parseFloat(String(a2.value).replace(',','.'));if(isNaN(v2))continue;months.filter(k=>k>=f.value&&k<=(t2.value<f.value?f.value:t2.value)).forEach(k=>{ov[id]=ov[id]||{};ov[id][k]=v2;if(x)x.m[k]=v2})}perN=0;const ntv=($('ent')||{}).value;if(ntv!==undefined){if(ntv.trim())nt[id]=ntv.trim();else delete nt[id];svN()}sv();editing=null;draw()}
 function delEd(id){ov[id]=ov[id]||{};span().forEach(k=>{ov[id][k]=null});sv();editing=null;draw()}
 function delAll(id){gone[id]=1;svG();editing=null;draw()}
 function addForm(){return `<div class="card"><b>${tab==='u'?'Nuova uscita':'Nuova entrata'}</b>
 <label>Nome</label><input id="an" value="${adding.n}" placeholder="Es. Palestra" oninput="adding.n=this.value">
 <label>Importo</label><input id="aa" type="number" inputmode="decimal" value="${adding.a}" oninput="adding.a=this.value">
+<label>Dettagli (facoltativo)</label><textarea rows="2" style="width:100%;font:inherit;padding:10px;border:1px solid #c5d1da;border-radius:10px" placeholder="Es. assicurazione, telefono, lavatrice…" oninput="adding.nt=this.value">${escN(adding.nt||'')}</textarea>
 <label>${adding.rep==='once'?'Data':'Data della prima volta (il giorno vale per ogni mese)'}</label><input id="ad" type="date" value="${adding.d}" onchange="adding.d=this.value;if(adding.rep==='once')M=this.value.slice(0,7)">
 <label>Quando</label><select class="f" id="ar" onchange="adding.rep=this.value;draw()"><option value="once" ${adding.rep==='once'?'selected':''}>Una volta sola (in ${lab(M)})</option><option value="range" ${adding.rep==='range'?'selected':''}>Ogni mese, da – a</option><option value="pick" ${adding.rep==='pick'?'selected':''}>Mesi a scelta</option></select>
 ${adding.rep==='range'?`<label>Ripeti</label><select class="f" id="rs"><option value="1">Ogni mese</option><option value="2">Ogni 2 mesi</option><option value="3">Ogni 3 mesi</option><option value="6">Ogni 6 mesi</option><option value="12">Ogni anno</option></select><div class="two"><div><label>Da</label><select class="f" id="rf">${months.map(k=>`<option value="${k}" ${k===M?'selected':''}>${lab(k)}</option>`).join('')}</select></div><div><label>A</label><select class="f" id="rt">${months.map(k=>`<option value="${k}">${lab(k)}</option>`).join('')}</select></div></div>`:''}
@@ -115,7 +122,7 @@ ${tab==='u'?`<label style="display:flex;gap:8px;align-items:center"><input type=
 function okAdd(){const v=parseFloat(String(adding.a).replace(',','.'));if(!adding.n.trim()||isNaN(v)){(adding.n.trim()?$('aa'):$('an')).focus();return}
  let dayN=parseInt((adding.d||'').slice(8))||0;let ks=[adding.rep==='once'&&adding.d?adding.d.slice(0,7):M];if(adding.rep==='range'){const f=$('rf').value,t=$('rt').value,sp=+$('rs').value||1;ks=months.filter(k=>k>=f&&k<=(t<f?f:t)).filter((k,i)=>i%sp===0)}
  if(adding.rep==='pick'){ks=[...$('rp').selectedOptions].map(o=>o.value);if(!ks.length)ks=[M]}
- const m={};ks.forEach(k=>m[k]=v);const nid='x'+Date.now();extra.push({id:nid,n:adding.n.trim(),m,t:tab});if(tab==='u'&&adding.deb){dflag[nid]=1;svF()}if(dayN)dy[nid]=dayN;sv();adding=null;draw()}
+ const m={};ks.forEach(k=>m[k]=v);const nid='x'+Date.now();extra.push({id:nid,n:adding.n.trim(),m,t:tab});if(tab==='u'&&adding.deb){dflag[nid]=1;svF()}if(dayN)dy[nid]=dayN;if(adding.nt&&adding.nt.trim()){nt[nid]=adding.nt.trim();svN()}sv();adding=null;draw()}
 let V='m';
 const draw=()=>{document.querySelector('.mn').style.display=V==='m'?'flex':'none';
  $('nav').innerHTML=[['m','Mese'],['c','Conti'],['p','Patrimonio'],['d','Debiti'],['i','Investimenti'],['s','Sfide'],['f','Previsione'],['x','Dati']].map(([k,l])=>`<button class="${V===k?'on':''}" onclick="V='${k}';editing=adding=null;draw()">${l}</button>`).join('');
@@ -135,7 +142,7 @@ const svD=()=>{try{localStorage.setItem('fin_d',JSON.stringify({md,dr:drate}))}c
 let dflag={};try{dflag=JSON.parse(localStorage.getItem('fin_df')||'{}')||{}}catch(e){}
 const svF=()=>{try{localStorage.setItem('fin_df',JSON.stringify(dflag))}catch(e){}};
 const isDebt=it=>it.t==='u'&&(it.id in dflag?!!dflag[it.id]:/finanziament|\brate\b/i.test(it.n));
-const debtsList0=()=>items('u').filter(isDebt).map(it=>{const fut=months.filter(k=>k>=curM());let rem=0,last='',mo=0,n=0;fut.forEach(k=>{const a=amt(it,k);if(a>0){rem+=a;last=k;n++;mo=a}});let tn=0,tt=0,first='';months.forEach(k=>{const a=amt(it,k);if(a>0){tn++;tt+=a;if(!first)first=k}});return {it,rem,last,n,mo,tn,tt,first}}).filter(x=>x.rem>0);
+const debtsList0=()=>items('u').filter(isDebt).map(it=>{const fut=months.filter(k=>k>=curM());let rem=0,last='',mo=0,n=0,la=0;fut.forEach(k=>{const a=amt(it,k);if(a>0){rem+=a;last=k;n++;if(!mo)mo=a;la=a}});let tn=0,tt=0,first='';months.forEach(k=>{const a=amt(it,k);if(a>0){tn++;tt+=a;if(!first)first=k}});return {it,rem,last,n,mo,la,tn,tt,first}}).filter(x=>x.rem>0);
 const curM=()=>months.includes(cur)?cur:months[0];
 const debtsList=()=>[...debtsList0(),...md.map((x,i)=>({it:{n:x.n,id:'m'+i},rem:+x.rem||0,last:'',n:x.mo>0?Math.ceil((+x.rem||0)/x.mo):0,mo:+x.mo||0,man:i}))];
 const debtLeft=k=>items('u').filter(isDebt).reduce((s,it)=>s+months.filter(m=>m>k).reduce((q,m)=>q+amt(it,m),0),0);
@@ -152,8 +159,8 @@ function drawDebt(){const L=debtsList(),tot=L.reduce((s,x)=>s+x.rem,0),mo=L.redu
  const first=L.reduce((m,x)=>x.last>m?x.last:m,'');
  if(first)h+=`<div class="card"><div class="row"><span class="nm"><b>Libero dai debiti (voci del foglio)</b></span><b>${lab(first)}</b></div></div>`;
  L.sort((a,b)=>(a.man!==undefined?1:0)-(b.man!==undefined?1:0)||a.last.localeCompare(b.last)).forEach(x=>{const id=x.man!==undefined?'m'+x.man:x.it.id,r=x.man!==undefined?md[x.man].r:drate[id];
-  h+=`<div class="card"><div class="row" style="border:0"><span class="nm"><b>${x.it.n}</b><small>${x.man!==undefined?'inserito da te':'mancano '+x.n+' rate ('+x.n+' mesi) · ultima a '+lab(x.last)+(x.first?' · iniziato a '+lab(x.first):'')}</small></span><b>${eur(x.rem)}</b><button class="b" style="padding:6px 10px" onclick="dEd='${id}';dNew=null;draw()">✎</button></div><div class="sub">Rata ${eur(x.mo)} al mese${r?` · tasso ${r}%`:''}</div>${x.man===undefined&&x.tn>0?`<div class="bar" style="margin-top:6px"><i style="width:${Math.round((x.tn-x.n)/x.tn*100)}%"></i></div><div class="sub">Pagato ${eur(x.tt-x.rem)} di ${eur(x.tt)} · ${x.tn-x.n} rate su ${x.tn}</div>`:''}`;
-  if(dEd===id)h+=x.man!==undefined?dForm(md[x.man],x.man):`<div class="ed"><label>Nome</label><input id="dn" value="${x.it.n.replace(/"/g,'&quot;')}"><label>Tasso annuo %</label><input id="dr" type="number" step="0.01" value="${drate[id]||''}"><div class="btns"><button class="b ac" onclick="nm['${x.it.id}']=$('dn').value.trim()||nm['${x.it.id}'];drate['${id}']=$('dr').value;sv();svD();dEd=null;draw()">✓ Conferma</button><button class="b" onclick="dEd=null;draw()">Annulla</button></div><div class="btns"><button class="b" onclick="V='m';tab='u';draw()">Vai alla voce per cambiare la rata</button></div><div class="btns"><button class="b" style="color:var(--r)" onclick="dflag['${x.it.id}']=0;svF();dEd=null;draw()">Non è un debito: toglilo da qui</button></div></div>`;
+  h+=`<div class="card"><div class="row" style="border:0"><span class="nm"><b>${x.it.n}</b><small>${x.man!==undefined?'inserito da te':'mancano '+x.n+' rate ('+x.n+' mesi) · ultima a '+lab(x.last)+(x.first?' · iniziato a '+lab(x.first):'')}</small></span><b>${eur(x.rem)}</b><button class="b" style="padding:6px 10px" onclick="dEd='${id}';dNew=null;draw()">✎</button></div><div class="sub">Rata ${eur(x.mo)} al mese${x.man===undefined&&x.la&&x.la!==x.mo?' · ultima rata '+eur(x.la):''}${nt[x.it.id]?' · 📝 '+escN(nt[x.it.id]):''}${r?` · tasso ${r}%`:''}</div>${x.man===undefined&&x.tn>0?`<div class="bar" style="margin-top:6px"><i style="width:${Math.round((x.tn-x.n)/x.tn*100)}%"></i></div><div class="sub">Pagato ${eur(x.tt-x.rem)} di ${eur(x.tt)} · ${x.tn-x.n} rate su ${x.tn}</div>`:''}`;
+  if(dEd===id)h+=x.man!==undefined?dForm(md[x.man],x.man):`<div class="ed"><label>Nome</label><input id="dn" value="${x.it.n.replace(/"/g,'&quot;')}"><label>Tasso annuo %</label><input id="dr" type="number" step="0.01" value="${drate[id]||''}"><div class="btns"><button class="b ac" onclick="nm['${x.it.id}']=$('dn').value.trim()||nm['${x.it.id}'];drate['${id}']=$('dr').value;sv();svD();dEd=null;draw()">✓ Conferma</button><button class="b" onclick="dEd=null;draw()">Annulla</button></div><div class="btns"><button class="b" onclick="goVoce('${x.it.id}')">Cambia importi e periodi della voce</button></div><div class="btns"><button class="b" style="color:var(--r)" onclick="dflag['${x.it.id}']=0;svF();dEd=null;draw()">Non è un debito: toglilo da qui</button></div></div>`;
   h+='</div>'});
  if(!L.length)h+='<div class="card sub">Nessun debito con rate future.</div>';
  h+=dNew?`<div class="card"><b>Nuovo debito</b>${dForm({n:'',rem:'',mo:'',r:''},-1)}</div>`:`<button class="b ac" style="width:100%;padding:14px" onclick="dNew=1;dEd=null;draw()">+ Nuovo debito</button>`;
@@ -206,7 +213,10 @@ function drawFc(){const R=fcRows(FH),last=R[R.length-1];
  h+='</table></div><div class="sub">Gli investimenti (scheda Investimenti) entrano con l\'interesse composto: i versamenti contano nelle uscite. Le voci «Extra / una tantum» si inseriscono come nuova entrata o uscita con una data.</div>';$('app').innerHTML=h}
 draw();
 // ---- Dati: copia di sicurezza e importazione
-const KEYS=['fin_D','fin_prev','fin_gone','fin_p2','fin_acc2','fin_pd','fin_d','fin_df'];
+const mOpts=()=>months.map(k=>`<option value="${k}" ${k===M?'selected':''}>${lab(k)}</option>`).join('');
+function addPer(){const n=perN++;$('pers').insertAdjacentHTML('beforeend',`<div class="ed" style="background:#fff;border:1px dashed #c5d1da"><b>Altro periodo</b><div class="two"><div><label>Da mese</label><select class="f" id="pf${n}">${mOpts()}</select></div><div><label>A mese</label><select class="f" id="pt${n}">${mOpts()}</select></div></div><label>Importo al mese</label><input id="pa${n}" type="number" inputmode="decimal" step="0.01" placeholder="Importo"></div>`)}
+function goVoce(id){const it=items('u').find(i=>i.id===id);const k=months.find(m=>m>=curM()&&it&&amt(it,m)>0)||M;V='m';tab='u';M=k;editing=id;adding=null;perN=0;draw()}
+const KEYS=['fin_D','fin_prev','fin_gone','fin_p2','fin_acc2','fin_pd','fin_d','fin_df','fin_nt'];
 let wipe=false,dmsg='';
 function drawData(){const n=D.e.length+D.u.length+extra.length;
  $('app').innerHTML=`<div class="card"><b>I tuoi dati</b><div class="sub">Voci, conti, debiti, investimenti e sfide sono salvati solo su questo dispositivo, nel browser. Non vanno su nessun sito.</div><div class="sub">Ora nell'app: ${n} voci · ${accs.length} conti.</div></div>
