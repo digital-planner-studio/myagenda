@@ -215,7 +215,10 @@ function drawData(){const n=D.e.length+D.u.length+extra.length;
  ${dmsg?`<div class="note">${dmsg}</div>`:''}
  <div class="card"><b>Cancella tutto</b>${wipe?`<div class="sub">Sicuro? Si cancella tutto da questo dispositivo. Scarica prima una copia.</div><div class="btns"><button class="b" style="color:var(--r)" onclick="wipeAll()">Sì, cancella</button><button class="b" onclick="wipe=false;draw()">Annulla</button></div>`:`<div class="btns"><button class="b" style="color:var(--r)" onclick="wipe=true;draw()">Cancella tutto…</button></div>`}</div>`}
 function expData(){const o={};KEYS.forEach(k=>{const v=localStorage.getItem(k);if(v!==null)o[k]=v});o.fin_D=JSON.stringify(D);
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(o)],{type:'application/json'}));a.download='finanza-famiglia-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();a.remove();dmsg='Copia scaricata.';draw()}
+ const fn='finanza-famiglia-'+new Date().toISOString().slice(0,10)+'.json',bl=new Blob([JSON.stringify(o)],{type:'application/json'});
+ const dl=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download=fn;document.body.appendChild(a);a.click();a.remove();dmsg='Copia scaricata.';draw()};
+ try{const f=new File([bl],fn,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:fn}).then(()=>{dmsg='Copia salvata.';draw()}).catch(e=>{if(e&&e.name==='AbortError'){dmsg='Salvataggio annullato.';draw()}else dl()});return}}catch(e){}
+ dl()}
 function impData(f){if(!f)return;const r=new FileReader();r.onload=()=>{try{const o=JSON.parse(r.result);if(!o.fin_D)throw 0;KEYS.forEach(k=>{if(k in o)localStorage.setItem(k,o[k]);else if(k!=='fin_D')localStorage.removeItem(k)});location.reload()}catch(e){dmsg='File non valido: scegli il file dei dati o una copia scaricata da qui.';draw()}};r.readAsText(f)}
 function wipeAll(){KEYS.forEach(k=>localStorage.removeItem(k));location.reload()}
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
