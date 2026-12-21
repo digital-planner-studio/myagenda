@@ -6,7 +6,7 @@
 :root{--p:#12384F;--a:#E07B2E;--bg:#F2F6F9;--c:#fff;--l:#DDE5EB;--t:#16212B;--g:#2E9E6B;--r:#C0392B}
 *{box-sizing:border-box}body{margin:0;font:16px/1.4 system-ui,sans-serif;background:var(--bg);color:var(--t)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style></head><body>
+@media print{header,.nav,.mn,.noprt{display:none!important}body.pr .card:not(.prt){display:none!important}.pronly{display:block!important;margin-top:10px;font-weight:600}.prt{box-shadow:none!important}.prt .cell{border:1px solid #000!important;background:#fff!important;color:#000!important}.prt .bar{display:none}}.pronly{display:none}.two>div{min-width:0}.two input,.two select{min-width:0;max-width:100%;box-sizing:border-box}input[type=month],input[type=date]{min-width:0;max-width:100%;box-sizing:border-box}</style></head><body>
 <style>
 header{background:var(--p);color:#fff;padding:12px 14px;position:sticky;top:0;z-index:5;border-bottom:3px solid var(--a)}
 header h1{margin:0;font-size:19px}header small{opacity:.8}
@@ -114,24 +114,58 @@ function addForm(){return `<div class="card"><b>${tab==='u'?'Nuova uscita':'Nuov
 <label>Importo</label><input id="aa" type="number" inputmode="decimal" value="${adding.a}" oninput="adding.a=this.value">
 <label>Dettagli (facoltativo)</label><textarea rows="2" style="width:100%;font:inherit;padding:10px;border:1px solid #c5d1da;border-radius:10px" placeholder="Es. assicurazione, telefono, lavatrice…" oninput="adding.nt=this.value">${escN(adding.nt||'')}</textarea>
 <label>${adding.rep==='once'?'Data':'Data della prima volta (il giorno vale per ogni mese)'}</label><input id="ad" type="date" value="${adding.d}" onchange="adding.d=this.value;if(adding.rep==='once')M=this.value.slice(0,7)">
-<label>Quando</label><select class="f" id="ar" onchange="adding.rep=this.value;draw()"><option value="once" ${adding.rep==='once'?'selected':''}>Una volta sola (in ${lab(M)})</option><option value="range" ${adding.rep==='range'?'selected':''}>Ogni mese, da – a</option><option value="pick" ${adding.rep==='pick'?'selected':''}>Mesi a scelta</option></select>
-${adding.rep==='range'?`<label>Ripeti</label><select class="f" id="rs"><option value="1">Ogni mese</option><option value="2">Ogni 2 mesi</option><option value="3">Ogni 3 mesi</option><option value="6">Ogni 6 mesi</option><option value="12">Ogni anno</option></select><div class="two"><div><label>Da</label><select class="f" id="rf">${months.map(k=>`<option value="${k}" ${k===M?'selected':''}>${lab(k)}</option>`).join('')}</select></div><div><label>A</label><select class="f" id="rt">${months.map(k=>`<option value="${k}">${lab(k)}</option>`).join('')}</select></div></div>`:''}
+<label>Quando</label><select class="f" id="ar" onchange="adding.rep=this.value;draw()"><option value="once" ${adding.rep==='once'?'selected':''}>Una volta sola (in ${lab(M)})</option><option value="range" ${adding.rep==='range'?'selected':''}>Ripetuta nel tempo (da – a)</option><option value="pick" ${adding.rep==='pick'?'selected':''}>Mesi a scelta</option></select>
+${adding.rep==='range'?`<label>Ripeti</label><select class="f" id="rs" onchange="updRep()">${[[1,'Ogni mese'],[2,'Ogni 2 mesi'],[3,'Ogni 3 mesi'],[6,'Ogni 6 mesi'],[12,'Ogni anno']].map(([v,l])=>`<option value="${v}" ${(adding.sp||1)==v?'selected':''}>${l}</option>`).join('')}</select><div class="two"><div><label>Da (primo mese)</label><select class="f" id="rf" onchange="updRep()">${months.map(k=>`<option value="${k}" ${k===(adding.rf||M)?'selected':''}>${lab(k)}</option>`).join('')}</select></div><div><label>A (ultimo mese)</label><select class="f" id="rt" onchange="updRep()">${months.map(k=>`<option value="${k}" ${k===(adding.rt||months[months.length-1])?'selected':''}>${lab(k)}</option>`).join('')}</select></div></div><div class="note" id="rpv">${rpvT()}</div>`:''}
 ${adding.rep==='pick'?`<label>Mesi (tieni premuto per sceglierne più)</label><select class="f" id="rp" multiple size="5">${months.slice(0,36).map(k=>`<option value="${k}" ${k===M?'selected':''}>${lab(k)}</option>`).join('')}</select>`:''}
 ${tab==='u'?`<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" style="width:auto" ${adding.deb?'checked':''} onchange="adding.deb=this.checked"> È un debito (compare nella sezione Debiti)</label>`:''}<div class="btns"><button class="b ac" onclick="okAdd()">✓ Conferma</button><button class="b" onclick="adding=null;draw()">Annulla</button></div>
 <div class="sub">Finché non premi Conferma non conta nei totali. Cambiando mese il modulo si chiude.</div></div>`}
+function repKs(){const f=adding.rf||M,t=adding.rt||months[months.length-1],sp=adding.sp||1;return months.filter(k=>k>=f&&k<=(t<f?f:t)).filter((k,i)=>i%sp===0)}
+function rpvT(){const ks=repKs();return ks.length?'Inserirò '+ks.length+(ks.length>1?' volte':' volta')+', da '+lab(ks[0])+' a '+lab(ks[ks.length-1]):''}
+function updRep(){adding.sp=+$('rs').value;adding.rf=$('rf').value;adding.rt=$('rt').value;$('rpv').textContent=rpvT()}
 function okAdd(){const v=parseFloat(String(adding.a).replace(',','.'));if(!adding.n.trim()||isNaN(v)){(adding.n.trim()?$('aa'):$('an')).focus();return}
- let dayN=parseInt((adding.d||'').slice(8))||0;let ks=[adding.rep==='once'&&adding.d?adding.d.slice(0,7):M];if(adding.rep==='range'){const f=$('rf').value,t=$('rt').value,sp=+$('rs').value||1;ks=months.filter(k=>k>=f&&k<=(t<f?f:t)).filter((k,i)=>i%sp===0)}
+ let dayN=parseInt((adding.d||'').slice(8))||0;let ks=[adding.rep==='once'&&adding.d?adding.d.slice(0,7):M];if(adding.rep==='range'){updRep();ks=repKs()}
  if(adding.rep==='pick'){ks=[...$('rp').selectedOptions].map(o=>o.value);if(!ks.length)ks=[M]}
  const m={};ks.forEach(k=>m[k]=v);const nid='x'+Date.now();extra.push({id:nid,n:adding.n.trim(),m,t:tab});if(tab==='u'&&adding.deb){dflag[nid]=1;svF()}if(dayN)dy[nid]=dayN;if(adding.nt&&adding.nt.trim()){nt[nid]=adding.nt.trim();svN()}sv();adding=null;draw()}
 let V='m';
-const draw=()=>{document.querySelector('.mn').style.display=V==='m'?'flex':'none';
- $('nav').innerHTML=[['m','Mese'],['c','Conti'],['p','Patrimonio'],['d','Debiti'],['i','Investimenti'],['s','Sfide'],['f','Previsione'],['x','Dati']].map(([k,l])=>`<button class="${V===k?'on':''}" onclick="V='${k}';editing=adding=null;draw()">${l}</button>`).join('');
- if(V==='m')drawMonth();else if(V==='c')drawAcc();else if(V==='d')drawDebt();else if(V==='p')drawPat();else if(V==='i')drawInv();else if(V==='x')drawData();else if(V==='s')drawCh();else drawFc()};
+const draw=()=>{document.querySelector('.mn').style.display=(V==='m'||V==='g')?'flex':'none';
+ $('nav').innerHTML=[['m','Mese'],['g','Giorno per giorno'],['c','Conti'],['p','Patrimonio'],['d','Debiti'],['i','Investimenti'],['s','Sfide'],['f','Previsione'],['an','Analisi'],['x','Dati']].map(([k,l])=>`<button class="${V===k?'on':''}" onclick="V='${k}';editing=adding=null;draw()">${l}</button>`).join('');
+ if(V==='m')drawMonth();else if(V==='g')drawDay();else if(V==='c')drawAcc();else if(V==='d')drawDebt();else if(V==='p')drawPat();else if(V==='i')drawInv();else if(V==='an')drawAn();else if(V==='x')drawData();else if(V==='s')drawCh();else drawFc()};
+
+// ---- Giorno per giorno (sola lettura)
+function gdOpen(t,id){tab=t;V='m';editing=null;adding=null;ed(id)}
+function drawDay(){
+ $('ms').innerHTML=months.map(k=>`<option value="${k}" ${k===M?'selected':''}>${lab(k)}</option>`).join('');
+ const E=tot('e',M),U=tot('u',M),start=bal(M)-(E-U);
+ const mk=t=>items(t).filter(it=>amt(it,M)!==0).map(it=>({t,it,a:amt(it,M),d:Math.min(+dy[it.id]||0,new Date(+M.slice(0,4),+M.slice(5),0).getDate()),k:it.id+'|'+M}));
+ const all=[...mk('e'),...mk('u')];
+ const dated=all.filter(x=>x.d>0).sort((p,q)=>p.d-q.d||(p.t==='e'?-1:1));
+ const und=all.filter(x=>!x.d);
+ let run=start,mn=start,mnD=0,firstNeg=0,lastNeg=0;
+ const row=(x,sd)=>{const sg=x.t==='e'?1:-1,val=sg*x.a;
+  const cell=(sd!==null)?`<span class="${sd<0?'neg':''}" style="min-width:74px;text-align:right;font-weight:600;font-size:13px">${eur(sd)}</span>`:'';
+  return `<div class="row" onclick="gdOpen('${x.t}','${x.it.id}')" style="cursor:pointer;gap:8px"><span style="width:26px;font-weight:600;color:var(--sub,#666)">${x.d||'–'}</span><span class="nm"><b>${x.it.n}</b><small>${st[x.k]?(x.t==='e'?'Incassata':'Pagata'):(x.t==='e'?'Da incassare':'Da pagare')}</small></span><span class="am ${x.t==='e'?'pos':'neg'}" style="pointer-events:none">${val<0?'−':'+'}${eur(Math.abs(val)).replace('−','')}</span>${cell}</div>`};
+ let rows='';
+ dated.forEach(x=>{run+=(x.t==='e'?x.a:-x.a);if(run<mn){mn=run;mnD=x.d}if(run<0){if(!firstNeg)firstNeg=x.d;lastNeg=x.d}rows+=row(x,run)});
+ const endBal=bal(M);
+ let h=`<div class="note">Entrate e uscite insieme, in ordine di giorno, con il saldo dopo ogni movimento. Tocca una riga per modificare la voce.</div>
+ <div class="k"><div><small>Entrate</small><b class="pos">${eur(E)}</b></div><div><small>Uscite</small><b class="neg">${eur(U)}</b></div><div><small>Saldo a inizio mese</small><b class="${start<0?'neg':''}">${eur(start)}</b></div><div><small>Saldo a fine mese</small><b class="${endBal<0?'neg':''}">${eur(endBal)}</b></div></div>
+ <h2><span>${lab(M)} · giorno per giorno</span></h2><div class="card">`;
+ h+=rows||'<div class="sub">Nessuna voce con un giorno in questo mese.</div>';
+ h+='</div>';
+ if(und.length){h+='<h2><span>Senza data</span></h2><div class="card">'+und.map(x=>row(x,null)).join('')+'</div>';
+  h+='<div class="sub">Le voci senza giorno non entrano nel saldo progressivo: per inserirle, tocca la riga e scrivi il giorno.</div>'}
+ if(dated.length){
+  if(mn<0)h+=`<div class="note" style="color:#b3261e">Il saldo va sotto zero${firstNeg?` dal giorno ${firstNeg}`:''}; il punto più basso è ${eur(mn)} il giorno ${mnD}.</div>`;
+  else h+=`<div class="note">Il saldo resta sopra zero tutto il mese; il punto più basso è ${eur(mn)}.</div>`}
+ $('app').innerHTML=h}
 // ---- Conti
 let accs=[...D.acc.map(a=>({n:a[0],b:+a[1]||0,h:0})),...D.hid.map(a=>({n:a[0],b:+a[1]||0,h:1}))],accEd=null,accNew=null,accView='vis';try{const s=JSON.parse(localStorage.getItem('fin_acc2')||'null');if(s){accs=s.a||accs;accView=s.v||'vis'}}catch(e){}
 const svA=()=>{try{localStorage.setItem('fin_acc2',JSON.stringify({a:accs,v:accView}))}catch(e){}};
 let patDeb=false;try{patDeb=localStorage.getItem('fin_pd')==='1'}catch(e){}
 const setPD=v=>{patDeb=v;try{localStorage.setItem('fin_pd',v?'1':'0')}catch(e){}draw()};
+let patInv=false;try{patInv=localStorage.getItem('fin_pi')==='1'}catch(e){}
+const setPI=v=>{patInv=v;try{localStorage.setItem('fin_pi',v?'1':'0')}catch(e){}draw()};
+const isel=()=>`<div class="tabs" style="margin:4px 0 8px"><button class="b ${!patInv?'on2':''}" onclick="setPI(false)">Investimenti a parte</button><button class="b ${patInv?'on2':''}" onclick="setPI(true)">Con investimenti</button></div>`;
 const dsel=()=>`<div class="tabs" style="margin:4px 0 8px"><button class="b ${!patDeb?'on2':''}" onclick="setPD(false)">Patrimonio = conti</button><button class="b ${patDeb?'on2':''}" onclick="setPD(true)">Conti − debiti</button></div>`;
 const vsel=()=>`<div class="tabs" style="margin:8px 0"><button class="b ${accView==='vis'?'on2':''}" onclick="accView='vis';svA();draw()">Solo visibili</button><button class="b ${accView==='all'?'on2':''}" onclick="accView='all';svA();draw()">Visibili + non visibili</button></div>`;
 const fl=(on,fn)=>`<button class="b" style="padding:6px 10px;font-size:13px;${on?'':'background:#f3e3d3;color:#8a4b12'}" onclick="${fn}">${on?'👁 Visibile':'🚫 Non visibile'}</button>`;
@@ -153,6 +187,92 @@ function drawAcc(){const tot=accTot(),dl=debtsList().reduce((s,x)=>s+x.rem,0);
  h+=`<div class="row"><span class="nm"><b>Totale visibili</b></span><b>${eur(accVis())}</b></div><div class="row"><span class="nm"><b>Totale non visibili</b></span><b>${eur(accHid())}</b></div><div class="row"><span class="nm"><b>Totale visibili + non visibili</b></span><b>${eur(accVis()+accHid())}</b></div></div>`;
  h+=accNew?`<div class="card"><b>Nuovo conto</b><label>Nome</label><input id="nn" placeholder="Es. Conto risparmio"><label>Saldo</label><input id="nb" type="number" inputmode="decimal"><label><input type="checkbox" id="nh" style="width:auto"> Non visibile</label><div class="btns"><button class="b ac" onclick="if($('nn').value.trim()){accs.push({n:$('nn').value.trim(),b:parseFloat($('nb').value)||0,h:$('nh').checked?1:0});accNew=null;svA();draw()}">✓ Conferma</button><button class="b" onclick="accNew=null;draw()">Annulla</button></div></div>`:`<button class="b ac" style="width:100%;padding:14px" onclick="accNew=1;draw()">+ Nuovo conto</button>`;
  $('app').innerHTML=h}
+
+// ---- Analisi
+var anAt=null,anRes=null,anErr='',anX=null;
+try{const v=JSON.parse(localStorage.getItem('fin_an')||'null');if(v&&v.x!==undefined)anX=v.x}catch(e){}
+function anSv(){try{localStorage.setItem('fin_an',JSON.stringify({x:anX}))}catch(e){}}
+var AN_ESS=/affitt|mutuo|condomin|\bluce\b|\bgas\b|utenz|\bacqua\b|\btari\b|rifiut|\btass[eai]\b|imposta|irpef|\bimu\b|inps|contribut|bollo|assicur|polizza|spesa|aliment|supermerc|benzin|carburant|diesel|metano|scuol|mensa|asilo|\bnido\b|universit|retta|medic|farmac|dentist|logoped|terap|visita|commercialist|canone rai|trasport|revision|tagliand|manutenzion|caldaia|agenzia|cartella|\bf24\b|\brent\b|mortgage|grocer|insurance|\btax|electric|utilit/i;
+var AN_ABB=/abbonament|netflix|\bprime\b|amazon|disney|spotify|dazn|\bsky\b|now ?tv|youtube|apple|icloud|cloud|google|\bgps\b|claude|chatgpt|openai|software|\bapp\b|palestra|fitness|piscina|streaming|rivist|giornal|telefon|ricaric|cellulare|internet|wi-?fi|fibra|adsl|hosting|dominio|revolut|paypal|sottoscriz|subscript|membership|\bgym\b/i;
+function anCls(it){const n=it.n||'';if(isDebt(it)||/carta di credito|carta credito|credit card|\brata\b|\brate\b|compass|findomestic|agos|prestito|\bloan|cessione|leasing/i.test(n))return 'rate';if(/purificator|depurator|addolcitor/i.test(n))return 'altre';if(AN_ESS.test(n))return 'ess';if(AN_ABB.test(n))return 'abb';return 'altre'}
+function anNext(k,n){for(let i=0;i<n;i++)k=mNext(k);return k}
+function anSim(Ls,extra,mode,roll){
+ const L=Ls.map(l=>({n:l.n,b:l.cap,i:l.r/1200,pay:l.pay,reg:l.reg,done:false}));let m=0,ti=0,freed=0;const ends={};
+ while(L.some(l=>!l.done)&&m<600){m++;
+  L.forEach(l=>{if(!l.done){const x=l.b*l.i;l.b+=x;ti+=x}});
+  L.forEach(l=>{if(!l.done){const p=Math.min(l.pay[m-1]||0,l.b);l.b-=p}});
+  let pool=extra+freed;
+  const open=L.filter(l=>!l.done&&l.b>0.5);
+  if(mode==='val')open.sort((a,b)=>b.i-a.i||a.b-b.b);else open.sort((a,b)=>a.b-b.b);
+  if(mode!=='none')open.forEach(l=>{if(pool>0&&l.b>0){const p=Math.min(pool,l.b);l.b-=p;pool-=p}});
+  L.forEach(l=>{if(!l.done&&l.b<=0.5){l.done=true;ends[l.n]=m;if(roll)freed+=l.reg}});
+  if(m>=L.reduce((s,l)=>Math.max(s,l.pay.length),0)&&extra+freed===0&&L.some(l=>!l.done)){L.forEach(l=>{if(!l.done){l.done=true;ends[l.n]=m}})}
+ }
+ return {m,ti,ends}}
+function anDebts(){
+ const L=debtsList(),ok=[],miss=[];const c0=curM();const fut=months.filter(k=>k>=c0);
+ L.forEach(x=>{const man=x.man!==undefined,id=man?'m'+x.man:x.it.id;const r=man?parseFloat(md[x.man].r):parseFloat(drate[id]);
+  if(!(r>=0)||isNaN(r)){miss.push({id,n:x.it.n,mo:x.mo,rem:x.rem});return}
+  let pay=[];
+  if(man){const mo=+md[x.man].mo||0;if(!(mo>0)||!(+md[x.man].rem>0))return;pay=Array.from({length:600},()=>mo);ok.push({id,n:x.it.n,r,cap:+md[x.man].rem,pay,reg:mo})}
+  else{const it=x.it;fut.forEach(k=>pay.push(amt(it,k)));while(pay.length&&!(pay[pay.length-1]>0))pay.pop();const i=r/1200;let cap=0;pay.forEach((a,t)=>{cap+=a/Math.pow(1+i,t+1)});ok.push({id,n:it.n,r,cap,pay,reg:x.mo})}
+ });
+ return {ok,miss}}
+function anRun(){
+ const W=months.filter(k=>k>=curM()).slice(0,12),res={W};
+ const mk=t=>items(t).map(it=>{let ya=0,na=0,last='';W.forEach(k=>{const a=amt(it,k);if(a>0){ya+=a;na++;last=k}});return {it,n:it.n,ya,na,last,c:t==='u'?anCls(it):'e'}}).filter(x=>x.ya>0);
+ const E=mk('e'),U=mk('u');
+ res.eT=E.reduce((s,x)=>s+x.ya,0);res.uT=U.reduce((s,x)=>s+x.ya,0);res.net=res.eT-res.uT;
+ res.per=W.map(k=>({k,v:tot('e',k)-tot('u',k)}));
+ res.neg=res.per.filter(p=>p.v<0);res.worst=res.per.reduce((a,p)=>(!a||p.v<a.v)?p:a,null);res.best=res.per.reduce((a,p)=>(!a||p.v>a.v)?p:a,null);
+ res.rate=res.eT>0?res.net/res.eT:0;
+ const G={ess:0,rate:0,abb:0,altre:0};U.forEach(x=>{G[x.c]+=x.ya});res.G=G;
+ res.top=[...U].sort((a,b)=>b.ya-a.ya).slice(0,6);
+ const sug=[];let onet=0,onen=0;
+ U.filter(x=>x.c==='abb'||x.c==='altre').forEach(x=>{
+  const rec=x.na>=6;
+  if(!rec){if(x.na>0&&x.last&&x.last<W[W.length-1]&&x.c==='abb'){}onet+=x.ya;onen++;return}
+  const pct=x.c==='abb'?0.30:0.15;sug.push({n:x.n,ya:x.ya,pct,sv:x.ya*pct,ease:x.c==='abb'?'Facile':'Media',w:x.c==='abb'?1:0.8})});
+ if(onet>0)sug.push({n:'Spese una tantum o stagionali ('+onen+' voci)',ya:onet,pct:0.10,sv:onet*0.10,ease:'Difficile',w:0.5,note:'Fissa un tetto prima di spendere'});
+ sug.sort((a,b)=>b.sv*b.w-a.sv*a.w);res.sug=sug.slice(0,8);res.svT=sug.reduce((s,x)=>s+x.sv,0);
+ const D=anDebts();res.D=D;
+ const defX=Math.max(0,Math.floor(res.svT/12/10)*10);res.x=(anX===null||anX===undefined||isNaN(anX))?defX:anX;res.defX=defX;
+ if(D.ok.length){const x=res.x;
+  res.s0=anSim(D.ok,0,'none',false);res.sv0=anSim(D.ok,0,'val',true);
+  res.sa=anSim(D.ok,x,'val',true);res.sb=anSim(D.ok,x,'sn',true);
+  res.first=[...D.ok].sort((a,b)=>b.r-a.r||a.cap-b.cap)[0].n;res.firstSn=[...D.ok].sort((a,b)=>a.cap-b.cap)[0].n}
+ return res}
+function anGo(){try{anRes=anRun();anAt=new Date();anErr=''}catch(e){anErr=String(e&&e.message||e)}draw()}
+function anSetX(){const v=parseFloat(String(($('anx')||{}).value||'').replace(',','.'));if(isNaN(v)||v<0)return;anX=v;anSv();anGo()}
+function anSetR(id){const v=parseFloat(String(($('anr_'+id)||{}).value||'').replace(',','.'));if(isNaN(v)||v<0)return;if(id[0]==='m'&&/^m\d+$/.test(id)){const i=+id.slice(1);if(md[i])md[i].r=String(v)}else drate[id]=String(v);svD();anGo()}
+function anEnd(m){return lab(anNext(curM(),m-1))}
+function drawAn(){
+ let h=`<div class="note">Analisi: legge entrate, uscite e debiti che hai inserito e ti dice dove va il denaro, dove puoi risparmiare e come restituire prima i debiti. Tocca «Genera analisi» ogni volta che vuoi rifarla sui dati di oggi.</div><button class="b ac" style="width:100%;padding:14px;font-size:16px" onclick="anGo()">${anRes?'Rigenera analisi':'Genera analisi'}</button>`;
+ if(anErr)h+=`<div class="note" style="color:#b00020;margin-top:10px">Non riesco a fare l'analisi: ${escN(anErr)}</div>`;
+ if(!anRes){$('app').innerHTML=h;return}
+ const r=anRes;if(!(r.eT>0||r.uT>0)){$('app').innerHTML=h+`<div class="note" style="margin-top:10px">Non ci sono ancora entrate o uscite nei prossimi mesi: inseriscile nella scheda Mese e poi rigenera l'analisi.</div>`;return}const pc=v=>Math.round(v*100)+'%',nz=n=>n<0?'color:#b00020':'color:#2e7d4f';
+ const dd=anAt.toLocaleDateString('it-IT')+' alle '+anAt.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});
+ h+=`<div class="sub" style="margin:8px 2px">Generata il ${dd} sui dati di oggi · periodo: ${lab(r.W[0])} – ${lab(r.W[r.W.length-1])}</div>`;
+ h+=`<div class="card"><b>1. Quadro dei prossimi ${r.W.length} mesi</b><div class="row"><span class="nm">Entrate</span><b>${eur(r.eT)}</b></div><div class="row"><span class="nm">Uscite</span><b>${eur(r.uT)}</b></div><div class="row"><span class="nm"><b>Saldo</b></span><b style="${nz(r.net)}">${eur(r.net)}</b></div><div class="sub">Saldo medio al mese: ${eur(r.net/r.W.length)}${r.eT>0?' · '+(r.rate>=0?'tieni da parte il '+pc(r.rate)+' delle entrate':'spendi il '+pc(-r.rate)+' più di quanto entra'):''}</div><div class="sub">${r.neg.length?'Mesi col saldo negativo: <b>'+r.neg.length+'</b> su '+r.W.length+' · il peggiore è '+lab(r.worst.k)+' ('+eur(r.worst.v)+')':'Nessun mese in negativo.'}${r.best&&r.best.v>0?' · il migliore è '+lab(r.best.k)+' ('+eur(r.best.v)+')':''}</div></div>`;
+ const GN={ess:'Spese obbligatorie e di base',rate:'Rate e finanziamenti',abb:'Abbonamenti e servizi',altre:'Altre uscite'};
+ h+=`<div class="card"><b>2. Dove va il denaro</b>`+['ess','rate','abb','altre'].map(k=>`<div style="margin-top:8px"><div class="row" style="border:0;padding:0"><span class="nm">${GN[k]}</span><b>${eur(r.G[k])}</b></div><div class="bar"><i style="width:${r.uT?Math.round(100*r.G[k]/r.uT):0}%"></i></div><div class="sub">${r.uT?pc(r.G[k]/r.uT):'0%'} delle uscite</div></div>`).join('')+`<div class="sub" style="margin-top:10px"><b>Le voci più grandi</b></div>`+r.top.map(x=>`<div class="row" style="border:0;padding:3px 0"><span class="nm">${escN(x.n)}</span><b>${eur(x.ya)}</b></div>`).join('')+`<div class="sub">Il gruppo di ogni voce è riconosciuto dal nome: se una voce è nel gruppo sbagliato, rinominala nella scheda Mese.</div></div>`;
+ h+=`<div class="card"><b>3. Dove puoi risparmiare</b><div class="sub">Il costo annuo è un dato tuo. Il risparmio è una <b>stima</b>: −30% sugli abbonamenti, −15% sulle altre uscite fisse, −10% sulle una tantum.</div>`+(r.sug.length?r.sug.map(x=>`<div class="row"><span class="nm"><b>${escN(x.n)}</b><small>${x.ease} · costa ${eur(x.ya)} l'anno${x.note?' · '+x.note:''}</small></span><b>~${eur(x.sv)}</b></div>`).join('')+`<div class="sub" style="margin-top:6px">Totale stimato: circa <b>${eur(r.svT)}</b> l'anno, circa <b>${eur(r.svT/12)}</b> al mese (stima).</div>`:`<div class="sub">Non trovo uscite da ridurre: le tue uscite sono quasi tutte obbligatorie o rate.</div>`)+`</div>`;
+ h+=`<div class="card"><b>4. Debiti: quale strategia</b>`;
+ const D=r.D;
+ if(!D.ok.length&&!D.miss.length)h+=`<div class="sub">Non ci sono debiti segnati. Nella scheda Mese puoi segnare una uscita come «È un debito».${r.G.rate>0?' Ho riconosciuto rate o finanziamenti per '+eur(r.G.rate)+' l\'anno: segnali come debito per includerli nel confronto.':''}</div>`;
+ else{
+  if(D.miss.length)h+=`<div class="sub" style="margin-top:6px">Per confrontare le strategie serve il tasso annuo di ogni debito (lo trovi sul contratto; se non ci sono interessi scrivi 0):</div>`+D.miss.map(m=>`<div class="row"><span class="nm"><b>${escN(m.n)}</b><small>rata ${eur(m.mo)} · ancora ${eur(m.rem)} da restituire</small></span><input id="anr_${m.id}" inputmode="decimal" placeholder="Tasso %" style="width:90px"><button class="b ac" onclick="anSetR('${m.id}')">✓ Conferma</button></div>`).join('');
+  if(D.ok.length){const x=r.x,sv=(s)=>r.s0.ti-s.ti,fm=(s)=>`${s.m} mesi · fine ${anEnd(s.m)}`,st=(t,s,ex)=>`<div class="row"><span class="nm"><b>${t}</b><small>${fm(s)}</small></span><span style="text-align:right"><b>${eur(s.ti)}</b><div class="sub">${ex?'risparmi '+eur(sv(s)):'interessi'}</div></span></div>`;
+   h+=`<div class="sub" style="margin-top:6px">Debiti inclusi: ${D.ok.map(o=>escN(o.n)+' ('+o.r+'%)').join(', ')}. Capitale residuo ricavato dalle rate e dal tasso: ${eur(D.ok.reduce((s,o)=>s+o.cap,0))}.</div>`;
+   h+=st('Piano attuale',r.s0,false)+st('Piano attuale + rate che si liberano',r.sv0,true);
+   h+=`<div class="row" style="border:0;padding-bottom:0"><span class="nm">Extra al mese da aggiungere</span><input id="anx" inputmode="decimal" value="${r.x}" style="width:80px"><button class="b ac" onclick="anSetX()">✓ Conferma</button></div><div class="sub">Proposto: ${eur(r.defX)} al mese, cioè il risparmio stimato qui sopra.</div>`;
+   h+=st('Valanga (prima il tasso più alto)',r.sa,true)+st('Palla di neve (prima il debito più piccolo)',r.sb,true);
+   const same=Math.abs(r.sa.ti-r.sb.ti)<1&&r.sa.m===r.sb.m;
+   h+=`<div class="note" style="margin-top:10px">${x<=0?'Senza una cifra extra, l\'unica mossa è usare la rata di un debito finito per il successivo.':same?'Valanga e palla di neve danno lo stesso risultato: i soldi extra vanno prima a «'+escN(r.first)+'».':(r.sa.ti<=r.sb.ti?'Conviene la valanga: più risparmio di interessi. Extra prima a «'+escN(r.first)+'».':'La palla di neve costa un po\' di più di interessi ma chiude prima un debito: extra prima a «'+escN(r.firstSn)+'».')}</div>`;
+   if(r.neg.length)h+=`<div class="sub">Attenzione: in ${r.neg.length} mesi su ${r.W.length} il saldo è negativo. Versa l'extra nei mesi col saldo positivo.</div>`;
+  }}
+ h+=`</div><div class="note">Informazioni generali e formative, non consulenza finanziaria. Le stime dipendono dalle percentuali indicate e dai dati che hai inserito. Penali o commissioni di estinzione anticipata non sono incluse: controlla il contratto.</div>`;
+ $('app').innerHTML=h}
 // ---- Debiti
 function drawDebt(){const L=debtsList(),tot=L.reduce((s,x)=>s+x.rem,0),mo=L.reduce((s,x)=>s+x.mo,0);
  let h=`<div class="note">i debiti si ricavano dalle uscite che hai segnato con «È un debito» (nella scheda Mese, modifica la voce); puoi dare un nome, il tasso e andare a modificare la rata nella scheda Mese. I debiti aggiunti qui sono completamente modificabili e contano nella Previsione.</div><div class="card" style="text-align:center"><small>Totale ancora da restituire</small><div style="font:800 34px system-ui;color:var(--p)">${eur(tot)}</div><div class="sub">Rate attuali ogni mese: ${eur(mo)}</div></div>`;
@@ -173,32 +293,116 @@ function okD(i){const o={n:$('dn').value.trim()||'Debito',rem:parseFloat($('drm'
 const IVT={stock:['Azioni / ETF',7],bond:['Obbligazioni',3],real:['Immobili',4],cash:['Liquidità',2],other:['Altro',5]};
 const ivRate=x=>(invSc==='a'&&x.c!==''&&x.c!==undefined&&!isNaN(+x.c))?+x.c:(+x.r||0);
 const ivTot=()=>ivAct().reduce((s,x)=>s+(+x.v||0),0);
-function drawPat(){const dl=debtsList().reduce((s,x)=>s+x.rem,0),c=accTot()-(patDeb?dl:0),R=fcRows(360),pick=[[0,'Fine questo mese'],[11,'Tra 1 anno'],[59,'Tra 5 anni'],[119,'Tra 10 anni'],[239,'Tra 20 anni'],[359,'Tra 30 anni']];
- let h=`<div class="card" style="text-align:center"><small>Patrimonio ${patDeb?'(conti − debiti)':'(totale dei conti)'}</small><div style="font:800 36px system-ui;color:${c<0?'var(--r)':'var(--p)'}">${eur(c)}</div>${vsel()}${dsel()}<div class="sub">Conti ${eur(accTot())} (${accView==='all'?'visibili + non visibili':'solo visibili'})</div><div class="sub">Debiti ancora da restituire: ${eur(dl)} · ${patDeb?'patrimonio senza togliere i debiti':'patrimonio dopo i debiti'}: <b>${eur(patDeb?accTot():accTot()-dl)}</b></div>${ivTot()>0?`<div class="sub faint" style="margin-top:4px">Con gli investimenti: ${eur(c+ivTot())}</div>`:''}</div>
- <div class="card"><b>Come cambia nel tempo</b><div class="sub">Dalla Previsione: le linee sfumate comprendono gli investimenti, che non sono certi.</div><table><tr><th></th><th>Patrimonio</th><th class="faint">Con inv.</th></tr>${pick.map(([i,l])=>`<tr><td>${l}</td><td class="${R[i].nw<0?'neg':''}">${Math.round(R[i].nw).toLocaleString('it-IT')}</td><td class="faint">${Math.round(R[i].nwi).toLocaleString('it-IT')}</td></tr>`).join('')}</table></div>`;
+function drawPat(){const dl=debtsList().reduce((s,x)=>s+x.rem,0),c=accTot()-(patDeb?dl:0)+(patInv?ivTot():0),R=fcRows(360),pick=[[0,'Fine questo mese'],[11,'Tra 1 anno'],[59,'Tra 5 anni'],[119,'Tra 10 anni'],[239,'Tra 20 anni'],[359,'Tra 30 anni']];
+ let h=`<div class="card" style="text-align:center"><small>Patrimonio (${patDeb||patInv?'conti'+(patDeb?' − debiti':'')+(patInv?' + investimenti':''):'totale dei conti'})</small><div style="font:800 36px system-ui;color:${c<0?'var(--r)':'var(--p)'}">${eur(c)}</div>${vsel()}${dsel()}${isel()}<div class="sub">Conti ${eur(accTot())} (${accView==='all'?'visibili + non visibili':'solo visibili'})</div><div class="sub">Debiti ancora da restituire: ${eur(dl)} · ${patDeb?'patrimonio senza togliere i debiti':'patrimonio dopo i debiti'}: <b>${eur(patDeb?accTot():accTot()-dl)}</b></div>${ivTot()>0?`<div class="sub faint" style="margin-top:4px">${patInv?'Investimenti inclusi: '+eur(ivTot())+' · senza di essi '+eur(c-ivTot()):'Con gli investimenti: '+eur(c+ivTot())}</div>`:''}</div>
+ <div class="card"><b>Come cambia nel tempo</b><div class="sub">Dalla Previsione: le linee sfumate comprendono gli investimenti, che non sono certi.</div><table><tr><th></th><th>Patrimonio</th><th class="faint">${patInv?'Senza inv.':'Con inv.'}</th></tr>${pick.map(([i,l])=>`<tr><td>${l}</td><td class="${(patInv?R[i].nwi:R[i].nw)<0?'neg':''}">${Math.round(patInv?R[i].nwi:R[i].nw).toLocaleString('it-IT')}</td><td class="faint">${Math.round(patInv?R[i].nw:R[i].nwi).toLocaleString('it-IT')}</td></tr>`).join('')}</table></div>`;
  $('app').innerHTML=h}
 // ---- Investimenti
-function ivProj(x,mo){let v=+x.v||0;const g=Math.pow(1+ivRate(x)/100,1/12)-1,m=+x.m||0;for(let i=0;i<mo;i++)v=v*(1+g)+m;return v}
-function drawInv(){const T=ivTot(),A=ivAct(),Mo=A.reduce((s,x)=>s+(+x.m||0),0),P=A.reduce((s,x)=>s+ivProj(x,120),0),TV=inv.filter(x=>!x.h).reduce((s,x)=>s+(+x.v||0),0),TH=inv.filter(x=>x.h).reduce((s,x)=>s+(+x.v||0),0);
+var ivEx=[],ivDraft=null;
+function mNext(k){let [y,m]=k.split('-').map(Number);m++;if(m>12){m=1;y++}return y+'-'+String(m).padStart(2,'0')}
+function mDiff(a,b){const [y1,m1]=a.split('-').map(Number),[y2,m2]=b.split('-').map(Number);return (y2-y1)*12+(m2-m1)}
+function ivSt(x){return {v:+x.v||0,done:false,g:Math.pow(1+ivRate(x)/100,1/12)-1}}
+function ivMonth(x,st,k){if(st.done)return [0,0];let c=0,cash=0;st.v*=1+st.g;const cm=curM();
+ if(x.i0&&+x.i0.a&&x.i0.d&&x.i0.d.slice(0,7)===k&&k>cm)c+=+x.i0.a;
+ const ms=x.ms||cm,me=x.me||'9999-12';if(+x.m&&k>=cm&&k>=ms&&k<=me){const mf=+x.mf||1;if(mDiff(ms,k)%mf===0)c+=+x.m}
+ (x.ex||[]).forEach(e=>{if(e&&+e.a&&e.d&&e.d.slice(0,7)===k&&k>=cm)c+=+e.a});
+ st.v+=c;const de=x.de?x.de.slice(0,7):'';if(de&&k>=de){cash=st.v;st.v=0;st.done=true}return [c,cash]}
+function ivProj(x,mo){const st=ivSt(x);let k=curM(),cashT=0;for(let i=0;i<mo;i++){cashT+=ivMonth(x,st,k)[1];k=mNext(k)}return st.v+cashT}
+function ivVersato(x){const cm=curM();let t=0,known=false;if(x.i0&&+x.i0.a&&x.i0.d&&x.i0.d.slice(0,7)<=cm){t+=+x.i0.a;known=true}
+ if(+x.m&&x.ms&&x.ms<=cm){const mf=+x.mf||1,end=(x.me&&x.me<cm)?x.me:cm;for(let k=x.ms;k<=end;k=mNext(k))if(mDiff(x.ms,k)%mf===0){t+=+x.m;known=true}}
+ (x.ex||[]).forEach(e=>{if(e&&+e.a&&e.d&&e.d.slice(0,7)<=cm){t+=+e.a;known=true}});return known?t:null}
+const ivTipo=x=>x.t==='other'&&x.tc?escN(x.tc):(IVT[x.t]||IVT.other)[0];
+const ivMoEq=x=>(+x.m||0)/(+x.mf||1);
+const dmy=d=>d?d.split('-').reverse().join('/'):'';
+function ivInfo(x){const vs=ivVersato(x),v=+x.v||0,g=vs!=null?v-vs:null,mf=+x.mf||1;let h='';
+ if(vs!=null)h+=`<div class="sub">Versato ${eur(vs)} · valore ${eur(v)} · <b class="${g<0?'neg':'pos'}">${g>=0?'+':''}${eur(g)}${vs>0?' ('+(g>=0?'+':'')+(Math.round(g/vs*1000)/10)+'%)':''}</b></div>`;
+ if(x.i0&&+x.i0.a)h+=`<div class="sub">Iniziale ${eur(+x.i0.a)}${x.i0.d?' il '+dmy(x.i0.d):''}</div>`;
+ if(+x.m)h+=`<div class="sub">+${eur(+x.m)} ${mf===1?'al mese':'ogni '+mf+' mesi'}${x.ms?' da '+lab(x.ms):''}${x.me?' a '+lab(x.me):''}</div>`;
+ if((x.ex||[]).length)h+=`<div class="sub">${x.ex.length} versament${x.ex.length>1?'i singoli':'o singolo'}: ${x.ex.map(e=>eur(+e.a)+(e.d?' il '+dmy(e.d):'')).join(' · ')}</div>`;
+ h+=`<div class="sub">Atteso ${x.r}%${x.c!==''&&x.c!==undefined?` · attuale <b class="${+x.c<0?'neg':''}">${x.c}%</b>`:''} · tra 10 anni ${eur(ivProj(x,120))}</div>`;
+ if(x.ds||x.de)h+=`<div class="sub">Durata${x.ds?' da '+lab(x.ds):''}${x.de?' a '+lab(x.de)+' → poi va in liquidità':''}</div>`;
+ if(x.vd)h+=`<div class="sub faint">Valore aggiornato il ${dmy(x.vd)}</div>`;return h}
+function ivOpen(i){ivDraft=null;if(i<0){ivEx=[];ivEd=null;invNew=1}else{ivEx=(inv[i].ex||[]).map(e=>({...e}));ivEd=i;invNew=null}draw()}
+function ivRead(){return {n:$('in').value,t:$('it').value,tc:$('itc').value,b:$('ib').value,i0:{a:$('ii').value,d:$('iid').value},v:$('iv').value,m:$('im').value,mf:$('imf').value,ms:$('ims').value,me:$('ime').value,r:$('ir').value,c:$('ic').value,ds:$('ids').value,de:$('ide').value,h:$('ih').checked?1:0}}
+function ivAddEx(){ivDraft=ivRead();ivEx.push({d:'',a:''});draw()}
+function ivDelEx(j){ivDraft=ivRead();ivEx.splice(j,1);draw()}
+function ivCancel(){ivDraft=null;invNew=null;ivEd=null;draw()}
+function drawInv(){const T=ivTot(),A=ivAct(),Mo=A.reduce((s,x)=>s+ivMoEq(x),0),P=A.reduce((s,x)=>s+ivProj(x,120),0),TV=inv.filter(x=>!x.h).reduce((s,x)=>s+(+x.v||0),0),TH=inv.filter(x=>x.h).reduce((s,x)=>s+(+x.v||0),0);
  let h=`<div class="note">il rendimento lo scrivi tu; propongo valori tipici. Gli investimenti entrano nella Previsione con l'interesse composto, ma il patrimonio «certo» resta separato.</div><div class="card" style="text-align:center">${vsel()}<small>Totale investito ${accView==='all'?'(visibili + non visibili)':'(solo visibili)'}</small><div style="font:800 34px system-ui;color:var(--p)">${eur(T)}</div><div class="sub">Visibili ${eur(TV)} · non visibili ${eur(TH)} · totale ${eur(TV+TH)}</div><div class="sub">${eur(Mo)} al mese · tra 10 anni circa <b>${eur(P)}</b></div><div class="tabs" style="margin-bottom:0"><button class="b ${invSc==='e'?'on2':''}" onclick="invSc='e';draw()">Rendimento atteso</button><button class="b ${invSc==='a'?'on2':''}" onclick="invSc='a';draw()">Rendimento attuale</button></div></div>`;
- inv.forEach((x,i)=>{h+=`<div class="card"><div class="row" style="border:0"><span class="nm"><b>${x.n}</b><small>${IVT[x.t][0]}</small></span>${fl(!x.h,`inv[${i}].h=${x.h?0:1};sv2();draw()`)}<b>${eur(+x.v)}</b><button class="b" style="padding:6px 10px" onclick="ivEd=${i};invNew=null;draw()">✎</button></div><div class="sub">+${eur(+x.m||0)} al mese · atteso ${x.r}%${x.c!==''&&x.c!==undefined?` · attuale <b class="${+x.c<0?'neg':''}">${x.c}%</b>`:''} · tra 10 anni ${eur(ivProj(x,120))}</div>${ivEd===i?ivForm(x,i):''}</div>`});
+ inv.forEach((x,i)=>{h+=`<div class="card"><div class="row" style="border:0"><span class="nm"><b>${x.n}</b><small>${ivTipo(x)}${x.b?' · '+escN(x.b):''}</small></span>${fl(!x.h,`inv[${i}].h=${x.h?0:1};sv2();draw()`)}<b>${eur(+x.v)}</b><button class="b" style="padding:6px 10px" onclick="ivOpen(${i})">✎</button></div>${ivInfo(x)}${ivEd===i?ivForm(x,i):''}</div>`});
  if(!inv.length&&!invNew)h+='<div class="card sub">Nessun investimento. Aggiungine uno.</div>';
- h+=invNew?`<div class="card"><b>Nuovo investimento</b>${ivForm({n:'',t:'stock',v:'',m:'',r:7,c:'',h:0},-1)}</div>`:`<button class="b ac" style="width:100%;padding:14px" onclick="invNew=1;ivEd=null;draw()">+ Nuovo investimento</button>`;
+ h+=invNew?`<div class="card"><b>Nuovo investimento</b>${ivForm({n:'',t:'stock',v:'',m:'',r:7,c:'',h:0},-1)}</div>`:`<button class="b ac" style="width:100%;padding:14px" onclick="ivOpen(-1)">+ Nuovo investimento</button>`;
  h+='<div class="sub" style="margin-top:8px">Gli investimenti possono perdere valore: le stime non sono una promessa.</div>';$('app').innerHTML=h}
-function ivForm(x,i){return `<div class="ed" ${i<0?'style="background:none;padding:0"':''}><label>Nome</label><input id="in" value="${(x.n||'').replace(/"/g,'&quot;')}" placeholder="Es. ETF mondo"><label>Tipo</label><select class="f" id="it" onchange="$('ir').value=IVT[this.value][1]">${Object.keys(IVT).map(k=>`<option value="${k}" ${x.t===k?'selected':''}>${IVT[k][0]}</option>`).join('')}</select><div class="two"><div><label>Valore oggi</label><input id="iv" type="number" inputmode="decimal" value="${x.v}"></div><div><label>Versamento mensile</label><input id="im" type="number" inputmode="decimal" value="${x.m}"></div></div><div class="two"><div><label>Rendimento atteso % annuo</label><input id="ir" type="number" step="0.1" value="${x.r}"></div><div><label>Rendimento attuale % (facoltativo)</label><input id="ic" type="number" step="0.1" value="${x.c}"></div></div><label><input type="checkbox" id="ih" style="width:auto" ${x.h?'checked':''}> Non visibile</label><div class="btns"><button class="b ac" onclick="okInv(${i})">✓ Conferma</button><button class="b" onclick="invNew=null;ivEd=null;draw()">Annulla</button></div>${i>=0?`<div class="btns"><button class="b" style="color:var(--r)" onclick="inv.splice(${i},1);ivEd=null;sv2();draw()">Elimina l'investimento</button></div>`:''}</div>`}
-function okInv(i){if(!$('in').value.trim())return;const o={n:$('in').value.trim(),t:$('it').value,v:parseFloat($('iv').value)||0,m:parseFloat($('im').value)||0,r:parseFloat($('ir').value)||0,c:$('ic').value===''?'':parseFloat($('ic').value),h:$('ih').checked?1:0};if(i<0)inv.push(o);else inv[i]=o;invNew=null;ivEd=null;sv2();draw()}
+function ivForm(x,i){if(ivDraft)x={...x,...ivDraft};const E=s=>escN(s==null?'':s),i0=x.i0||{},mf=+x.mf||1;
+ return `<div class="ed" ${i<0?'style="background:none;padding:0"':''}><label>Nome</label><input id="in" value="${E(x.n)}" placeholder="Es. ETF mondo">
+<label>Tipo</label><select class="f" id="it" onchange="$('ir').value=IVT[this.value][1];$('itcw').style.display=this.value==='other'?'block':'none'">${Object.keys(IVT).map(k=>`<option value="${k}" ${x.t===k?'selected':''}>${IVT[k][0]}${k==='other'?' (scrivo io)':''}</option>`).join('')}</select>
+<div id="itcw" style="display:${x.t==='other'?'block':'none'}"><label>Scrivi il tipo</label><input id="itc" value="${E(x.tc)}" placeholder="Es. Fondo pensione, Oro, Crypto…"></div>
+<label>Banca o broker</label><input id="ib" list="ibl" value="${E(x.b)}" placeholder="Es. nome della banca o del broker"><datalist id="ibl">${[...new Set(inv.map(y=>y.b).filter(Boolean))].map(b=>`<option value="${E(b)}">`).join('')}</datalist>
+<div class="two"><div><label>Investimento iniziale (€)</label><input id="ii" type="number" inputmode="decimal" value="${E(i0.a)}"></div><div><label>Data iniziale</label><input id="iid" type="date" value="${E(i0.d)}"></div></div>
+<label>Valore attuale (€)</label><input id="iv" type="number" inputmode="decimal" value="${E(x.v)}">
+<div class="sub" style="margin:8px 0 2px"><b>Versamento periodico</b></div>
+<div class="two"><div><label>Importo (€)</label><input id="im" type="number" inputmode="decimal" value="${E(x.m)}"></div><div><label>Ogni</label><select class="f" id="imf">${[[1,'mese'],[3,'3 mesi'],[6,'6 mesi'],[12,'anno']].map(([v,l])=>`<option value="${v}" ${mf===v?'selected':''}>${l}</option>`).join('')}</select></div></div>
+<div class="two"><div><label>Dal mese</label><input id="ims" type="month" value="${E(x.ms)}"></div><div><label>Al mese</label><input id="ime" type="month" value="${E(x.me)}"></div></div>
+<div class="sub" style="margin:8px 0 2px"><b>Versamenti singoli</b> (con data)</div>
+${ivEx.map((e,j)=>`<div class="two" style="align-items:flex-end"><div><label>Data</label><input type="date" value="${E(e.d)}" onchange="ivEx[${j}].d=this.value"></div><div><label>Importo (€)</label><input type="number" inputmode="decimal" value="${E(e.a)}" oninput="ivEx[${j}].a=this.value"></div><button class="b" style="flex:none;padding:10px" onclick="ivDelEx(${j})">✕</button></div>`).join('')}<button class="b" onclick="ivAddEx()">+ Aggiungi un versamento singolo</button>
+<div class="two"><div><label>Rendimento atteso % annuo</label><input id="ir" type="number" step="0.1" value="${E(x.r)}"></div><div><label>Rendimento attuale % (facoltativo)</label><input id="ic" type="number" step="0.1" value="${E(x.c)}"></div></div>
+<div class="sub" style="margin:8px 0 2px"><b>Durata prevista</b></div>
+<div class="two"><div><label>Dal mese</label><input id="ids" type="month" value="${E(x.ds)}"></div><div><label>Al mese</label><input id="ide" type="month" value="${E(x.de)}"></div></div>
+<div class="sub">Alla data «Al mese» l'investimento va nei conti come liquidità (nella Previsione).</div>
+<label><input type="checkbox" id="ih" style="width:auto" ${x.h?'checked':''}> Non visibile</label>
+<div class="btns"><button class="b ac" onclick="okInv(${i})">✓ Conferma</button><button class="b" onclick="ivCancel()">Annulla</button></div>${i>=0?`<div class="btns"><button class="b" style="color:var(--r)" onclick="inv.splice(${i},1);ivDraft=null;ivEd=null;sv2();draw()">Elimina l'investimento</button></div>`:''}</div>`}
+function okInv(i){if(!$('in').value.trim())return;const r=ivRead(),old=i>=0?inv[i]:null,v=parseFloat(r.v)||0,today=new Date().toISOString().slice(0,10);
+ const ia=parseFloat(r.i0.a)||0;
+ const o={n:r.n.trim(),t:r.t,tc:r.t==='other'?r.tc.trim():'',b:r.b.trim(),i0:ia>0?{a:ia,d:r.i0.d}:null,v,vd:(old&&(+old.v||0)===v&&old.vd)?old.vd:today,m:parseFloat(r.m)||0,mf:+r.mf||1,ms:r.ms,me:r.me,ex:ivEx.filter(e=>(parseFloat(e.a)||0)>0&&e.d).map(e=>({d:e.d,a:parseFloat(e.a)})),r:parseFloat(r.r)||0,c:r.c===''?'':parseFloat(r.c),ds:r.ds,de:r.de,h:r.h};
+ if(i<0)inv.push(o);else inv[i]=o;ivDraft=null;invNew=null;ivEd=null;sv2();draw()}
 // ---- Sfide
-function drawCh(){let h=`<div class="note">piccole sfide di risparmio. Tocca un quadratino quando l'hai fatto.</div>`;
- chals.forEach((c,i)=>{const N=c.k==='52'?52:c.N,val=j=>c.k==='52'?j+1:c.p,saved=c.done.reduce((s,j)=>s+val(j),0),tgt=Array.from({length:N},(_,j)=>val(j)).reduce((a,b)=>a+b,0);
-  h+=`<div class="card"><div class="row" style="border:0"><span class="nm"><b>${c.n}</b><small>${c.done.length} di ${N} fatti</small></span><b>${eur(saved)}</b><button class="b" style="padding:6px 10px" onclick="chEd=${i};chNew=null;draw()">✎</button></div>${chEd===i?chForm(c,i):''}<div class="bar"><i style="width:${Math.round(100*saved/tgt)}%"></i></div><div class="sub">Obiettivo ${eur(tgt)}</div><div style="display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin-top:8px">${Array.from({length:N},(_,j)=>`<button class="b" style="padding:6px 0;font-size:12px;${c.done.includes(j)?'background:var(--g);color:#fff':''}" onclick="chTg(${i},${j})">${val(j)}</button>`).join('')}</div></div>`});
- h+=chNew?`<div class="card"><b>Nuova sfida</b>${chForm({n:'',k:'52',p:10,N:12},-1)}</div>`:`<button class="b ac" style="width:100%;padding:14px" onclick="chNew=1;chEd=null;draw()">+ Nuova sfida</button>`;
+function drawCh(){let h=`<div class="note">Sfide di risparmio: componi le tue. Tocca una casella quando l'hai messa da parte. Con 🎲 estrai una casella a caso, con 🖨 stampi la sfida.</div>`;
+ chals.forEach((c,i)=>{const V_=chV(c),N=V_.length,saved=(c.done||[]).reduce((s,j)=>s+(V_[j]||0),0),tgt=V_.reduce((a,b)=>a+b,0);
+  h+=`<div class="card ${chPr===i?'prt':''}"><div class="row" style="border:0"><span class="nm"><b>${escN(c.n)}</b><small>${(c.done||[]).length} di ${N} caselle${c.goal?' · '+escN(c.goal):''}${c.start?' · dal '+c.start.split('-').reverse().join('/'):''}</small></span><b>${eur(saved)}</b><button class="b noprt" style="padding:6px 10px" onclick="chOpen(${i})">✎</button></div>${chEd===i?chFormHtml(i):''}<div class="bar"><i style="width:${tgt?Math.round(100*saved/tgt):0}%"></i></div><div class="sub">Obiettivo ${eur(tgt)} · mancano ${eur(tgt-saved)}</div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:4px;margin-top:8px">${V_.map((v,j)=>`<button class="b cell" title="${escN(c.u||'Casella')} ${j+1}" style="padding:6px 0;font-size:12px;${(c.done||[]).includes(j)?'background:var(--g);color:#fff':''}${chPk&&chPk.i===i&&chPk.j===j?';outline:3px solid #e0a100':''}" onclick="chTg(${i},${j})">${fv(v)}</button>`).join('')}</div>${chPk&&chPk.i===i?`<div class="note" style="margin-top:8px">${chPk.j<0?'Sono tutte fatte! 🎉':'🎲 Estratta: '+escN(c.u||'Casella')+' '+(chPk.j+1)+' da '+fv(V_[chPk.j])+' €'}</div>`:''}<div class="btns noprt"><button class="b" onclick="chPick(${i})">🎲 Estrai a caso</button><button class="b" onclick="chPrint(${i})">🖨 Stampa</button></div><div class="pronly">Obiettivo: ${c.goal?escN(c.goal):'______________________'} &nbsp; Data inizio: ${c.start?c.start.split('-').reverse().join('/'):'____/____/20____'} &nbsp; Totale finale: ${eur(tgt)}</div></div>`});
+ h+=chNew?`<div class="card"><b>Nuova sfida</b>${chFormHtml(-1)}</div>`:`<button class="b ac" style="width:100%;padding:14px" onclick="chOpen(-1)">+ Nuova sfida</button>`;
  $('app').innerHTML=h}
 function chTg(i,j){const d=chals[i].done,x=d.indexOf(j);x<0?d.push(j):d.splice(x,1);sv2();draw()}
-function chForm(c,i){return `<div class="ed" ${i<0?'style="background:none;padding:0"':''}><label>Nome</label><input id="cn" value="${(c.n||'').replace(/"/g,'&quot;')}" placeholder="Es. 52 settimane"><label>Tipo</label><select class="f" id="ck" onchange="document.getElementById('cf').style.display=this.value==='fix'?'flex':'none'"><option value="52" ${c.k==='52'?'selected':''}>52 settimane: 1 €, 2 €, 3 €…</option><option value="fix" ${c.k==='fix'?'selected':''}>Importo fisso ripetuto</option></select><div class="two" id="cf" style="display:${c.k==='fix'?'flex':'none'}"><div><label>Importo</label><input id="cp" type="number" value="${c.p}"></div><div><label>Quante volte</label><input id="cN" type="number" value="${c.N}"></div></div><div class="btns"><button class="b ac" onclick="okCh(${i})">✓ Conferma</button><button class="b" onclick="chNew=null;chEd=null;draw()">Annulla</button></div>${i>=0?`<div class="btns"><button class="b" style="color:var(--r)" onclick="chals.splice(${i},1);chEd=null;sv2();draw()">Elimina la sfida</button></div>`:''}</div>`}
-function okCh(i){const n=$('cn').value.trim()||'Sfida',k=$('ck').value,o={n,k,p:parseFloat($('cp').value)||0,N:Math.max(1,Math.min(60,parseInt($('cN').value)||12))};if(i<0)chals.push({...o,done:[]});else{const d=chals[i].done;chals[i]={...o,done:d.filter(j=>j<(k==='52'?52:o.N))}}chNew=null;chEd=null;sv2();draw()}
+let chF=null,chPk=null,chPr=null;
+const chF0={n:'',goal:'',start:'',mode:'inc',a:1,b:52,s:1,p:10,N:12,list:'',ord:'asis',u:'Casella',resh:false,err:''};
+const chV=c=>c.vals||(c.k==='52'?Array.from({length:52},(_,j)=>j+1):Array.from({length:c.N||1},()=>c.p||0));
+const fv=v=>(Math.round(v*100)/100).toString().replace('.',',');
+const r2=v=>Math.round(v*100)/100;
+function chBuild(f){let v=[];
+ if(f.mode==='inc'){const a=parseFloat(String(f.a).replace(',','.')),b=parseFloat(String(f.b).replace(',','.')),s=Math.abs(parseFloat(String(f.s).replace(',','.')))||1;if(isNaN(a)||isNaN(b))return [];if(a<=b){for(let x=a;x<=b+1e-9&&v.length<400;x+=s)v.push(r2(x))}else{for(let x=a;x>=b-1e-9&&v.length<400;x-=s)v.push(r2(x))}}
+ else if(f.mode==='fix'){const p=parseFloat(String(f.p).replace(',','.')),n=Math.min(400,parseInt(f.N)||0);if(isNaN(p)||n<1)return [];v=Array.from({length:n},()=>r2(p))}
+ else{String(f.list||'').split(/[\s;]+/).filter(Boolean).forEach(t=>{const m=t.match(/^(\d+)[x×*]([\d.,]+)$/i);if(m){const x=parseFloat(m[2].replace(',','.'));if(!isNaN(x))for(let i=0;i<Math.min(400,+m[1]);i++)v.push(r2(x))}else{const x=parseFloat(t.replace(',','.'));if(!isNaN(x))v.push(r2(x))}});v=v.slice(0,400)}
+ v=v.filter(x=>x>0);
+ if(f.ord==='dec')v.sort((x,y)=>y-x);
+ if(f.ord==='rand')for(let i=v.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[v[i],v[j]]=[v[j],v[i]]}
+ return v}
+const chSig=f=>JSON.stringify([f.mode,f.a,f.b,f.s,f.p,f.N,f.list,f.ord]);
+function chOpen(i){if(i<0){chF={...chF0};chNew=1;chEd=null}else{const c=chals[i];const lf=c.f||(c.k==='52'?{mode:'inc',a:1,b:52,s:1,ord:'asis'}:c.k==='fix'?{mode:'fix',p:c.p,N:c.N,ord:'asis'}:{});chF={...chF0,...lf,n:c.n,goal:c.goal||'',start:c.start||'',u:c.u||'Casella',resh:false,err:''};chEd=i;chNew=null}draw()}
+const chPre={'52':{n:'52 settimane',mode:'inc',a:1,b:52,s:1,ord:'asis',u:'Settimana'},'30':{n:'30 giorni',mode:'list',list:'10 15 20 10 25 15 20 10 15 20 25 10 15 20 25 10 15 20 15 25 10 15 20 15 20 10 15 20 15 20',ord:'asis',u:'Giorno'},'100':{n:'100 buste',mode:'inc',a:1,b:100,s:1,ord:'asis',u:'Busta'},'fix':{n:'Risparmio fisso',mode:'fix',p:10,N:12,ord:'asis',u:'Casella'}};
+function chPreset(k){chF={...chF,...chPre[k],err:''};draw()}
+function chPv(){const v=chBuild(chF);return v.length?v.length+' caselle · totale '+eur(v.reduce((s,x)=>s+x,0)):'Controlla i valori: non esce nessuna casella'}
+function chUpd(){$('chpv').textContent=chPv()}
+function chFormHtml(i){const f=chF,E=s=>escN(s),sel=(v,l)=>`<option value="${v}" ${f.ord===v?'selected':''}>${l}</option>`;
+ return `<div class="ed" ${i<0?'style="background:none;padding:0"':''}>${i<0?`<div class="sub" style="margin:0 0 6px">Parti da un esempio e poi cambia quello che vuoi:</div><div class="btns" style="flex-wrap:wrap"><button class="b" onclick="chPreset('52')">52 settimane</button><button class="b" onclick="chPreset('30')">30 giorni</button><button class="b" onclick="chPreset('100')">100 buste</button><button class="b" onclick="chPreset('fix')">Importo fisso</button></div>`:''}
+<label>Nome della sfida</label><input value="${E(f.n)}" placeholder="Es. Vacanza estate" oninput="chF.n=this.value">
+<label>Obiettivo (facoltativo)</label><input value="${E(f.goal)}" placeholder="Es. Viaggio a Lisbona" oninput="chF.goal=this.value">
+<div class="two"><div><label>Data inizio (facoltativa)</label><input type="date" value="${E(f.start)}" onchange="chF.start=this.value"></div><div><label>Le caselle sono</label><select class="f" onchange="chF.u=this.value">${['Settimana','Giorno','Busta','Mese','Casella'].map(x=>`<option ${f.u===x?'selected':''}>${x}</option>`).join('')}</select></div></div>
+<label>Come sono le quote?</label><select class="f" onchange="chF.mode=this.value;draw()"><option value="inc" ${f.mode==='inc'?'selected':''}>Crescenti: da … a … (con passo)</option><option value="fix" ${f.mode==='fix'?'selected':''}>Sempre lo stesso importo</option><option value="list" ${f.mode==='list'?'selected':''}>Elenco scritto da me</option></select>
+${f.mode==='inc'?`<div class="two"><div><label>Da (€)</label><input type="number" inputmode="decimal" value="${E(f.a)}" oninput="chF.a=this.value;chUpd()"></div><div><label>A (€)</label><input type="number" inputmode="decimal" value="${E(f.b)}" oninput="chF.b=this.value;chUpd()"></div><div><label>Passo (€)</label><input type="number" inputmode="decimal" value="${E(f.s)}" oninput="chF.s=this.value;chUpd()"></div></div>`:''}
+${f.mode==='fix'?`<div class="two"><div><label>Importo (€)</label><input type="number" inputmode="decimal" value="${E(f.p)}" oninput="chF.p=this.value;chUpd()"></div><div><label>Quante caselle</label><input type="number" value="${E(f.N)}" oninput="chF.N=this.value;chUpd()"></div></div>`:''}
+${f.mode==='list'?`<label>Importi (separati da spazio o a capo)</label><textarea rows="3" style="width:100%;font:inherit;padding:10px;border:1px solid #c5d1da;border-radius:10px" placeholder="Es. 10 15 20 oppure 6x10 4x25" oninput="chF.list=this.value;chUpd()">${E(f.list)}</textarea><div class="sub">Per ripetere un importo scrivi 6x10 (6 caselle da 10 €).</div>`:''}
+<label>Ordine delle caselle</label><select class="f" onchange="chF.ord=this.value;chF.resh=true;chUpd()">${sel('asis','Come scritto / crescente')}${sel('dec','Dal più alto al più basso')}${sel('rand','Casuale (mescolate)')}</select>
+<div class="note" id="chpv" style="margin-top:8px">${chPv()}</div>${f.err?`<div class="note" style="color:var(--r)">${E(f.err)}</div>`:''}
+<div class="btns"><button class="b ac" onclick="okCh(${i})">✓ Conferma</button><button class="b" onclick="chNew=null;chEd=null;draw()">Annulla</button></div>${i>=0?`<div class="btns"><button class="b" style="color:var(--r)" onclick="chals.splice(${i},1);chEd=null;sv2();draw()">Elimina la sfida</button></div>`:''}</div>`}
+function okCh(i){const f=chF;let vals=chBuild(f);if(!vals.length){f.err='Non esce nessuna casella: controlla gli importi.';draw();return}
+ const o={n:(f.n||'').trim()||'Sfida',goal:(f.goal||'').trim(),start:f.start||'',u:f.u||'Casella',f:{mode:f.mode,a:f.a,b:f.b,s:f.s,p:f.p,N:f.N,list:f.list,ord:f.ord}};
+ if(i<0)chals.push({...o,vals,done:[]});else{const c=chals[i];const same=c.vals&&c.f&&chSig(c.f)===chSig(o.f);if(same)vals=c.vals;else if(!c.f&&c.k){const old=chV(c);if(JSON.stringify(old)===JSON.stringify(vals))vals=old}
+  chals[i]={...o,vals,done:(c.done||[]).filter(j=>j<vals.length)}}
+ chNew=null;chEd=null;chPk=null;sv2();draw()}
+function chPick(i){const c=chals[i],v=chV(c),left=v.map((_,j)=>j).filter(j=>!(c.done||[]).includes(j));chPk=left.length?{i,j:left[Math.floor(Math.random()*left.length)]}:{i,j:-1};draw()}
+function chPrint(i){chPr=i;draw();document.body.classList.add('pr');setTimeout(()=>{window.print();document.body.classList.remove('pr');chPr=null;draw()},150)}
 let FH=360,FV='y';
-function fcRows(H){const out=[];let bal=cashNow();const ivs=ivAct().map(x=>({v:+x.v||0,m:+x.m||0,g:Math.pow(1+ivRate(x)/100,1/12)-1}));const mds=md.map(x=>({r:+x.rem||0,mo:+x.mo||0,i:(parseFloat(x.r)||0)/1200}));const ly=D.m1.slice(0,4);let [y,m]=curM().split('-').map(Number);
- for(let i=0;i<H;i++){const k=y+'-'+String(m).padStart(2,'0');const kk=months.includes(k)?k:ly+'-'+String(m).padStart(2,'0');let e=tot('e',kk),u=tot('u',kk);if(i===0&&k===curM()){e-=done('e',k);u-=done('u',k)}const im=ivs.reduce((s,x)=>s+x.m,0);let dp=0;mds.forEach(x=>{if(x.r>0.005){x.r+=x.r*x.i;const p=Math.min(x.mo,x.r);x.r-=p;dp+=p}});bal+=e-u-im-dp;ivs.forEach(x=>{x.v=x.v*(1+x.g)+x.m});const ivt=ivs.reduce((s,x)=>s+x.v,0);const nw=bal-(patDeb?(months.includes(k)?debtLeft(k):0)+mds.reduce((s,x)=>s+x.r,0):0);
+function fcRows(H){const out=[];let bal=cashNow();const ivs=ivAct().map(x=>({x,st:ivSt(x)}));const mds=md.map(x=>({r:+x.rem||0,mo:+x.mo||0,i:(parseFloat(x.r)||0)/1200}));const ly=D.m1.slice(0,4);let [y,m]=curM().split('-').map(Number);
+ for(let i=0;i<H;i++){const k=y+'-'+String(m).padStart(2,'0');const kk=months.includes(k)?k:ly+'-'+String(m).padStart(2,'0');let e=tot('e',kk),u=tot('u',kk);if(i===0&&k===curM()){e-=done('e',k);u-=done('u',k)}let im=0,ivc=0;ivs.forEach(o=>{const r=ivMonth(o.x,o.st,k);im+=r[0];ivc+=r[1]});let dp=0;mds.forEach(x=>{if(x.r>0.005){x.r+=x.r*x.i;const p=Math.min(x.mo,x.r);x.r-=p;dp+=p}});bal+=e-u-im-dp+ivc;const ivt=ivs.reduce((s,o)=>s+o.st.v,0);const nw=bal-(patDeb?(months.includes(k)?debtLeft(k):0)+mds.reduce((s,x)=>s+x.r,0):0);
   out.push({k,y,e,u:u+im+dp,bal,nw,nwi:nw+ivt});m++;if(m>12){m=1;y++}}return out}
 function drawFc(){const R=fcRows(FH),last=R[R.length-1];
  const mn=Math.min(...R.map(r=>r.bal)),mx=Math.max(...R.map(r=>r.bal)),W=340,Hh=110,sp=(mx-mn)||1;
@@ -216,7 +420,7 @@ draw();
 const mOpts=()=>months.map(k=>`<option value="${k}" ${k===M?'selected':''}>${lab(k)}</option>`).join('');
 function addPer(){const n=perN++;$('pers').insertAdjacentHTML('beforeend',`<div class="ed" style="background:#fff;border:1px dashed #c5d1da"><b>Altro periodo</b><div class="two"><div><label>Da mese</label><select class="f" id="pf${n}">${mOpts()}</select></div><div><label>A mese</label><select class="f" id="pt${n}">${mOpts()}</select></div></div><label>Importo al mese</label><input id="pa${n}" type="number" inputmode="decimal" step="0.01" placeholder="Importo"></div>`)}
 function goVoce(id){const it=items('u').find(i=>i.id===id);const k=months.find(m=>m>=curM()&&it&&amt(it,m)>0)||M;V='m';tab='u';M=k;editing=id;adding=null;perN=0;draw()}
-const KEYS=['fin_D','fin_prev','fin_gone','fin_p2','fin_acc2','fin_pd','fin_d','fin_df','fin_nt'];
+const KEYS=['fin_D','fin_prev','fin_gone','fin_p2','fin_acc2','fin_pd','fin_d','fin_df','fin_nt','fin_pi','fin_an'];
 let wipe=false,dmsg='';
 function drawData(){const n=D.e.length+D.u.length+extra.length;
  $('app').innerHTML=`<div class="card"><b>I tuoi dati</b><div class="sub">Voci, conti, debiti, investimenti e sfide sono salvati solo su questo dispositivo, nel browser. Non vanno su nessun sito.</div><div class="sub">Ora nell'app: ${n} voci · ${accs.length} conti.</div></div>
